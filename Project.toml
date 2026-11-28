@@ -13,8 +13,8 @@ ResilienceCore = "e31f93f6-99b1-4a70-b0c5-c402beffe4e1"
 StructuredPopulationCore = "33358fd2-7d60-4541-bded-caea801370e0"
 
 [sources]
-BayesianNetworks = {path = "../BayesianNetworks.jl"}
-FiniteKernels = {path = "../FiniteKernels.jl"}
+BayesianNetworks = {url = "https://github.com/ecorecipes/BayesianNetworks.jl"}
+FiniteKernels = {url = "https://github.com/ecorecipes/FiniteKernels.jl"}
 ResilienceCore = {url = "https://github.com/ecorecipes/ResilienceCore.jl"}
 StructuredPopulationCore = {url = "https://github.com/ecorecipes/ProjectionModels.jl"}
 
@@ -27,7 +27,7 @@ Random = "1"
 ResilienceCore = "0.1"
 StructuredPopulationCore = "0.1"
 Test = "1"
-julia = "1.12"
+julia = "1.13"
 
 [extras]
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
