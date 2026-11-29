@@ -327,16 +327,14 @@ With `match_delay = false` (the default) the delays are dropped, since they are 
 part of the shape being counted.
 """
 function canonical_motif(cld::AbstractCausalLoopDiagram; match_delay::Bool=false)
-    sigma, _ = _canonical(cld, match_delay)
+    _, best = _canonical(cld, match_delay)
     out = CausalLoopDiagram()
     for c in 1:nfactors(cld)
         add_factor!(out, _CANONICAL_NAMES[c])
     end
-    for l in parts(cld, :Link)
-        add_link!(out, _CANONICAL_NAMES[sigma[subpart(cld, l, :link_source)]],
-                  _CANONICAL_NAMES[sigma[subpart(cld, l, :link_target)]],
-                  subpart(cld, l, :link_polarity);
-                  delay=match_delay && subpart(cld, l, :link_delay))
+    for (s, t, code, delay) in best
+        add_link!(out, _CANONICAL_NAMES[s], _CANONICAL_NAMES[t], Polarity(code);
+                  delay=delay)
     end
     return out
 end

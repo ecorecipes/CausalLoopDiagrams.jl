@@ -88,6 +88,36 @@
         @test polarity(only(loops(both_ways))) === INDETERMINATE
     end
 
+    @testset "parallel delayed or NO_EFFECT links never mask instantaneous loops" begin
+        # Parallel live delayed + live instantaneous link on (A, B) with instantaneous B -> A.
+        both_timing = causal_loop_diagram([(:A, :B) => POSITIVE,
+                                           delayed((:A, :B) => POSITIVE),
+                                           (:B, :A) => POSITIVE])
+        @test length(instantaneous_loops(both_timing)) == 1
+        @test only(instantaneous_loops(both_timing)).factors == [:A, :B]
+        @test isempty(delayed_loops(both_timing))
+        # Parallel delayed NO_EFFECT link must not hide a live instantaneous loop.
+        dead_delayed = causal_loop_diagram([(:A, :B) => POSITIVE,
+                                            delayed((:A, :B) => NO_EFFECT),
+                                            (:B, :A) => POSITIVE])
+        @test length(instantaneous_loops(dead_delayed)) == 1
+        @test only(instantaneous_loops(dead_delayed)).factors == [:A, :B]
+        @test isempty(delayed_loops(dead_delayed))
+        # Conversely, a dead NO_EFFECT instantaneous link must not mask a live delayed step.
+        dead_instant = causal_loop_diagram([(:A, :B) => NO_EFFECT,
+                                            delayed((:A, :B) => POSITIVE),
+                                            (:B, :A) => POSITIVE])
+        @test isempty(instantaneous_loops(dead_instant))
+        @test length(delayed_loops(dead_instant)) == 1
+        @test only(delayed_loops(dead_instant)).factors == [:A, :B]
+        # If another edge in the cycle is purely delayed, the cycle stays delayed.
+        other_delayed = causal_loop_diagram([(:A, :B) => POSITIVE,
+                                             delayed((:A, :B) => POSITIVE),
+                                             delayed((:B, :A) => NEGATIVE)])
+        @test isempty(instantaneous_loops(other_delayed))
+        @test length(delayed_loops(other_delayed)) == 1
+    end
+
     @testset "an acyclic diagram has no loops" begin
         chain = causal_loop_diagram([(:A, :B) => POSITIVE, (:B, :C) => POSITIVE])
         @test isempty(loops(chain))

@@ -179,9 +179,14 @@ end
         chain1 = causal_loop_diagram([(:X, :Y) => POSITIVE, (:Y, :Z) => NEGATIVE])
         chain2 = causal_loop_diagram([(:Q, :R) => NEGATIVE, (:P, :Q) => POSITIVE])
         @test motif_key(chain1) == motif_key(chain2)
+        @test canonical_motif(chain1) == canonical_motif(chain2)
         @test factor_names(canonical_motif(chain1)) == [:A, :B, :C]
         @test link_polarity(canonical_motif(chain1), :A, :B) === POSITIVE
         @test link_polarity(canonical_motif(chain1), :B, :C) === NEGATIVE
+        # Canonical ACSet equality holds with delays enabled too, regardless of link order.
+        d1 = causal_loop_diagram([(:X, :Y) => POSITIVE, delayed((:Y, :Z) => NEGATIVE)])
+        d2 = causal_loop_diagram([delayed((:Q, :R) => NEGATIVE), (:P, :Q) => POSITIVE])
+        @test canonical_motif(d1; match_delay=true) == canonical_motif(d2; match_delay=true)
         # A loop of two and a single link are different shapes.
         @test motif_key(causal_loop_diagram([(:X, :Y) => POSITIVE,
                                              (:Y, :X) => POSITIVE])) != motif_key(a)

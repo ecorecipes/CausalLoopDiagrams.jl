@@ -208,16 +208,23 @@ increases. So
 `atol` is the slack allowed in each comparison; it defaults to FiniteKernels'
 `DEFAULT_ATOL`.
 
-Monotone kernels compose, which is what makes this reading a labelling in the sense of
-[Baez2024](@cite): if the child's distribution rises with the parent and a further kernel
-is monotone in the child, the composite rises with the parent, so the polarity of a path is
-the product of the polarities of its links. That is a theorem, proved for one-parent kernels
-in exact arithmetic in `proofs/CausalLoopDiagramsProofs/Theory/Composition.lean`
-(`reads_comp`, and `polarity_comp` for the statement in the rig); the test suite checks the
-same identity numerically against `compose_kernel` on all four sign combinations, which is
-what stands behind the floating-point case and the `atol` slack below. The direction depends on the order the states
-were *declared* in; a variable whose states run from best to worst reads backwards, which
-is what the `reversed` keyword of
+Weak stochastic monotonicity is preserved by composition: if the child's distribution is
+weakly increasing (`{0, +}`) in the parent and a further kernel is weakly monotone in the
+child, the composite is weakly monotone in the direction predicted by `Polarity`
+multiplication (`POSITIVE` or `NO_EFFECT` for `+ ⋅ +` and `- ⋅ -`; `NEGATIVE` or
+`NO_EFFECT` for `+ ⋅ -` and `- ⋅ +`), and a constant (`NO_EFFECT`) link on either side
+makes the composite `NO_EFFECT`. That weak-monotonicity composition theorem is proved for
+one-parent kernels in exact arithmetic in
+`proofs/CausalLoopDiagramsProofs/Theory/Composition.lean` (`reads_comp` and
+`polarity_comp`, where `Increasing` and `Decreasing` are weak monotonicity and include
+constant kernels). Strict `POSITIVE`/`NEGATIVE` polarities are **not** strictly
+functorial on three or more states: two `POSITIVE` kernels whose non-constant regions do
+not overlap can compose to `NO_EFFECT`, and an `INDETERMINATE` kernel composed with a
+`POSITIVE` kernel can collapse to `POSITIVE` (a strict subset of `INDETERMINATE` in the
+subset order). On two-state kernels every non-constant kernel is strictly monotone on the
+single step, so `POSITIVE` and `NEGATIVE` multiply strictly there. The direction depends on
+the order the states were *declared* in; a variable whose states run from best to worst
+reads backwards, which is what the `reversed` keyword of
 [`causal_loop_diagram`](@ref causal_loop_diagram(::BayesModel)) is for.
 
 Both state orders matter, so a kernel over unordered states has no meaningful polarity;
@@ -249,17 +256,31 @@ function polarity(k::FiniteKernel, position::Integer; atol::Real=DEFAULT_ATOL)
     rest = filter(!=(Int(position)), 1:nparents)
     block = reshape(permutedims(table, (Int(position), rest..., nparents + 1)),
                     size(table, position), :, size(table, nparents + 1))
+    nlevels = size(block, 1)
+    nlevels <= 1 && return NO_EFFECT
+    T = float(eltype(block))
+    tails = Vector{T}(undef, nlevels)
     up = true
     down = true
-    for other in axes(block, 2), level in 1:(size(block, 1) - 1)
-        lower = zero(float(eltype(block)))
-        upper = zero(float(eltype(block)))
+    # Compare every level against the running prefix max/min of earlier levels' tail
+    # probabilities, which is equivalent to checking all pairs l1 < l2 and prevents
+    # cumulative sub-`atol` drift across many parent levels from being missed.
+    for other in axes(block, 2)
+        fill!(tails, zero(T))
         for j in reverse(axes(block, 3))     # tail probabilities, from the top state down
-            lower += block[level, other, j]
-            upper += block[level + 1, other, j]
-            upper < lower - atol && (up = false)
-            upper > lower + atol && (down = false)
-            up || down || return INDETERMINATE
+            for level in 1:nlevels
+                tails[level] += block[level, other, j]
+            end
+            max_prev = tails[1]
+            min_prev = tails[1]
+            for level in 2:nlevels
+                t = tails[level]
+                t < max_prev - atol && (up = false)
+                t > min_prev + atol && (down = false)
+                up || down || return INDETERMINATE
+                t > max_prev && (max_prev = t)
+                t < min_prev && (min_prev = t)
+            end
         end
     end
     up && down && return NO_EFFECT           # every level gives the same distribution

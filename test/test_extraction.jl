@@ -78,6 +78,18 @@ end
         @test link_polarity(unordered, :SoilMoisture, :Vegetation) === INDETERMINATE
         @test link_polarity(unordered, :Vegetation, :HabitatQuality) === INDETERMINATE
         @test link_polarity(unordered, :Climate, :SoilMoisture) === POSITIVE
+        # Statistical independence (NO_EFFECT) does not depend on state order and is
+        # preserved even when an endpoint is declared unordered.
+        indep_bn = bayesnet(:Treatment => [:optA, :optB], :Outcome => [:lo, :hi],
+                            :Effect => [:lo, :hi];
+                            mechanisms=[:Outcome => :Treatment, :Effect => :Treatment])
+        indep_m = bind_cpt(BayesModel(indep_bn),
+                           [:Treatment => [0.5, 0.5],
+                            :Outcome => [0.3 0.7; 0.3 0.7],
+                            :Effect => [0.9 0.1; 0.2 0.8]])
+        u_indep = causal_loop_diagram(indep_m; unordered=[:Treatment])
+        @test link_polarity(u_indep, :Treatment, :Outcome) === NO_EFFECT
+        @test link_polarity(u_indep, :Treatment, :Effect) === INDETERMINATE
     end
 
     @testset "an unknown mode is an ArgumentError" begin

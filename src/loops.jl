@@ -133,6 +133,18 @@ function loops(cld::AbstractCausalLoopDiagram; max_loops::Integer=1_000)
     names = factor_names(cld)
     signs = polarity_matrix(cld)
     delays = delay_matrix(cld)
+    # A step `(u, v)` has an instantaneous pathway whenever any live (`!= NO_EFFECT`) link
+    # from `u` to `v` is non-delayed. A parallel delayed (or `NO_EFFECT`) link must not
+    # mask a live instantaneous loop, and a parallel `NO_EFFECT` instantaneous link must
+    # not mask a live delayed step.
+    has_live_instant = falses(n, n)
+    for l in parts(cld, :Link)
+        if !subpart(cld, l, :link_delay) && subpart(cld, l, :link_polarity) != NO_EFFECT
+            has_live_instant[subpart(cld, l, :link_source),
+            subpart(cld, l, :link_target)] = true
+        end
+    end
+    step_delayed = delays .& .!has_live_instant
     succ = [sort!([w for w in 1:n if !isempty(_links_between(cld, v, w))]) for v in 1:n]
     out = Loop[]
     for cycle in _elementary_cycles(succ, n, Int(max_loops))
@@ -141,7 +153,7 @@ function loops(cld::AbstractCausalLoopDiagram; max_loops::Integer=1_000)
         for (i, v) in enumerate(cycle)
             w = cycle[mod1(i + 1, length(cycle))]
             p *= signs[v, w]
-            d |= delays[v, w]
+            d |= step_delayed[v, w]
         end
         push!(out, Loop(names[cycle], p, d))
     end
@@ -177,8 +189,10 @@ end
 """
     delayed_loops(cld; max_loops = 1_000) -> Vector{Loop}
 
-The loops with a delay somewhere in them: the loops a dynamic Bayesian network can hold as
-they stand, the delayed link becoming a lagged input.
+The loops with a delay somewhere in them — specifically, every cycle that has at least one
+step with a delayed link and no live (non-[`NO_EFFECT`](@ref)) instantaneous parallel link.
+These are the loops a dynamic Bayesian network can hold as they stand, the delayed link
+becoming a lagged input.
 """
 function delayed_loops(cld::AbstractCausalLoopDiagram; max_loops::Integer=1_000)
     return filter(is_delayed, loops(cld; max_loops=max_loops))
@@ -187,12 +201,14 @@ end
 """
     instantaneous_loops(cld; max_loops = 1_000) -> Vector{Loop}
 
-The loops with no delay anywhere in them. These are the loops that assert simultaneous
-mutual dependence, and no Bayesian network holds one: a directed cycle in a belief network
-is rejected (`BayesianNetworks.CyclicBayesNetError`), and unrolling does not help, because
-there is no slice boundary to put the closing link across. Representing one means changing
-the model: separating the factor into stages, pushing it to equilibrium, or admitting a
-delay that the sketch left out.
+The loops that admit an instantaneous path around the cycle (every step either has a live
+non-delayed link or has no delayed links at all), so adding a parallel delayed or
+[`NO_EFFECT`](@ref) link never hides a live instantaneous cycle. Live instantaneous loops
+assert simultaneous mutual dependence, and no Bayesian network holds one: a directed cycle
+in a belief network is rejected (`BayesianNetworks.CyclicBayesNetError`), and unrolling
+does not help, because there is no slice boundary to put the closing link across.
+Representing one means changing the model: separating the factor into stages, pushing it
+to equilibrium, or admitting a delay that the sketch left out.
 """
 function instantaneous_loops(cld::AbstractCausalLoopDiagram; max_loops::Integer=1_000)
     return filter(!is_delayed, loops(cld; max_loops=max_loops))

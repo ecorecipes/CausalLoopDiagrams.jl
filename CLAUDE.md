@@ -31,14 +31,18 @@ via `[sources]` in `Project.toml`.
 - **A polarity is read, not asserted.** `polarity(kernel, parent)` is stochastic monotonicity in the
   *declared* order of the states, holding the other parents fixed, with `atol` slack per comparison.
   It must stay a test on the table. The direction depends on the declared order, which is what
-  `reversed` is for; a variable with no order at all is what `unordered` is for, and every link
-  touching one is `INDETERMINATE`.
-- **Monotone kernels compose**, which is what makes the reading a labelling in Baez's sense rather
-  than a convention: `polarity(compose_kernel(f, g), x) == polarity(f, x) * polarity(g, y)`.
-  `test_polarity.jl` checks it against `compose_kernel` directly on all four sign combinations, and
-  `proofs/CausalLoopDiagramsProofs/Theory/Composition.lean` proves it for one-parent kernels in exact
-  arithmetic (ADR 0028). Any change to the monotonicity test must keep that test passing, or the
-  package is no longer computing a functor.
+  `reversed` is for; a variable with no order at all is what `unordered` is for, and every
+  live (non-`NO_EFFECT`) link touching one is `INDETERMINATE` (`NO_EFFECT` is preserved,
+  since statistical independence does not depend on state ordering).
+- **Weakly monotone kernels compose.** `proofs/CausalLoopDiagramsProofs/Theory/Composition.lean`
+  proves in exact arithmetic for one-parent kernels that weak stochastic monotonicity
+  (`{0, +}` and `{0, -}`, i.e. `Increasing`/`Decreasing` including constant kernels)
+  composes according to the sign rules of `Polarity` multiplication, and `NO_EFFECT` is
+  absorbing (ADR 0028). Strict `POSITIVE`/`NEGATIVE` polarities are **not** strictly
+  functorial on ≥ 3 states: `POSITIVE * POSITIVE` can compose to `NO_EFFECT` when
+  non-constant regions do not overlap, and `INDETERMINATE * POSITIVE` can narrow to
+  `POSITIVE`. `test_polarity.jl` checks both two-state strict multiplication and these
+  three-state behaviours against `compose_kernel`.
 - **Observation and intervention stay apart**, as in BayesianNetworks. `mode = :structural` reads each
   mechanism's own table and `mode = :observational` reads `conditional(m, child, parent)`. They are
   different functions and must not be merged or defaulted into each other; the disagreement between

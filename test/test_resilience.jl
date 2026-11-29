@@ -31,6 +31,12 @@ using ResilienceCore: ResilienceCore
         grow = causal_loop_diagram([(:X, :X) => POSITIVE, (:X, :Y) => POSITIVE])
         @test SignPattern(grow).S[1, 1] == 1                                # a drawn self-link is kept
         @test SignPattern(grow).S[2, 2] == -1
+        # An explicitly drawn NO_EFFECT self-link is kept (0), not overwritten with -1.
+        explicit_zero = causal_loop_diagram([(:X, :X) => NO_EFFECT, (:X, :Y) => POSITIVE])
+        sp_zero = SignPattern(explicit_zero; self_regulation=:all_negative)
+        @test sp_zero.S[1, 1] == 0
+        @test !sp_zero.unknown[1, 1]
+        @test sp_zero.S[2, 2] == -1
         @test_throws ArgumentError SignPattern(modelA; self_regulation=:none)
     end
 

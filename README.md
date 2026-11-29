@@ -26,9 +26,14 @@ directions, and it is as interested in what the translation loses as in what it 
   three-element monoid writes both as `0`, because a conditional probability table tells
   "does not depend on it" from "depends on it in no consistent direction".
 - **A sign read off a table, not asserted.** `polarity(kernel, parent)` tests stochastic
-  monotonicity in the declared order of the states. Monotone kernels compose, so the
-  polarity of a path really is the product of its links' polarities; the test suite checks
-  that against `compose_kernel` rather than taking it on faith.
+  monotonicity in the declared order of the states. Weak stochastic monotonicity (`{0, +}`
+  and `{0, -}`) is preserved by kernel composition (proved in
+  `proofs/CausalLoopDiagramsProofs/Theory/Composition.lean`), and `NO_EFFECT` is absorbing.
+  Strict `POSITIVE`/`NEGATIVE` polarities are not functorial on three or more states: two
+  `POSITIVE` kernels whose non-constant regions do not overlap can compose to `NO_EFFECT`,
+  and `INDETERMINATE` composed with `POSITIVE` can narrow to `POSITIVE`; the test suite
+  checks both the two-state sign multiplication and these three-state cases against
+  `compose_kernel`.
 - **Diagrams as ACSets.** A diagram is a two-table attributed C-set -- factors and links,
   with a source and a target function -- which is Baez's definition rather than an encoding
   of it. Parallel links and self-links are kept.

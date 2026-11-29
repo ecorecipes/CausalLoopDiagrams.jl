@@ -48,7 +48,7 @@ function ResilienceCore.SignPattern(cld::AbstractCausalLoopDiagram;
     end
     if self_regulation === :all_negative
         for i in 1:n
-            P[i, i] == NO_EFFECT && (S[i, i] = -1)
+            isempty(_links_between(d, i, i)) && (S[i, i] = -1)
         end
     end
     return ResilienceCore.SignPattern(S; labels=string.(factor_names(d)), unknown=unknown)

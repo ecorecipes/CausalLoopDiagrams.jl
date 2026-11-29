@@ -12,8 +12,10 @@
 # is confounded, which is what `compare_diagrams` is for.
 
 # Apply the caller's declarations about state order to a polarity read off a table.
+# `NO_EFFECT` (statistical independence) does not depend on state ordering and is kept.
 function _declared(p::Polarity, source::Symbol, target::Symbol,
                    unordered::AbstractVector{Symbol}, reversed::AbstractVector{Symbol})
+    p == NO_EFFECT && return NO_EFFECT
     (source in unordered || target in unordered) && return INDETERMINATE
     source in reversed && (p = -p)
     target in reversed && (p = -p)
@@ -47,9 +49,10 @@ that order is not the quantity the diagram is about.
     when the diagram is about badness, say. Each reversed endpoint flips the sign of every
     link into and out of it.
   - `unordered` names the variables whose states carry no order at all: a platform choice,
-    a delivery route, a species identity. Every link touching one is
-    [`INDETERMINATE`](@ref), which is the truth. A diagram over a decision with
-    incomparable options has little to say, and saying so is the point.
+    a delivery route, a species identity. Every live (non-[`NO_EFFECT`](@ref)) link
+    touching one is [`INDETERMINATE`](@ref), while [`NO_EFFECT`](@ref) (statistical
+    independence, which does not depend on state ordering) is preserved. A diagram over a
+    decision with incomparable options has little to say, and saying so is the point.
 
 Unbound mechanisms raise `BayesianNetworks.MissingKernelError` from `kernel`, unchanged.
 """

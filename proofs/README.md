@@ -50,13 +50,17 @@ minutes reading ~5 GB of oleans; that is I/O, not elaboration.
 - `Theory/Dominance.lean`: upper tails of a finite distribution, the usual stochastic order
   on them, and the analytic step -- a distribution higher in that order gives every
   increasing function a larger expectation, by Abel's transformation.
-- `Theory/Composition.lean`: **monotone kernels compose.** `reads_comp` covers the four sign
-  combinations, so a rising link followed by a falling one falls and two falling links rise;
-  `polarity_comp` states the consequence in the rig, that the polarity of a path of two
-  links is the product of the polarities of its links. `constant_comp_of_constant_left` and
-  `..._right` are the `noEffect` case, which is `mul`'s absorbing element. `indeterminate`
-  needs no theorem: it is the greatest element of the subset order, so it admits every
-  behaviour and asserts none.
+- `Theory/Composition.lean`: **weakly monotone kernels compose.** `Increasing` and
+  `Decreasing` denote weak stochastic monotonicity (`{0, +}` and `{0, -}`, including
+  constant kernels). `reads_comp` covers the four sign combinations, so composing two
+  weakly monotone kernels yields a weakly monotone kernel in the direction predicted by
+  `Direction.mul`, and `polarity_comp` states that weak-monotonicity sign law in the rig.
+  `constant_comp_of_constant_left` and `..._right` are the `noEffect` case, which is
+  `mul`'s absorbing element. `indeterminate` needs no theorem: it is the greatest element
+  of the subset order, so it admits every behaviour and asserts none. Strict
+  `POSITIVE`/`NEGATIVE` polarities are not functorial on three or more states: two
+  non-constant increasing kernels can compose to a constant (`NO_EFFECT`) kernel, and an
+  `INDETERMINATE` kernel composed with a `POSITIVE` kernel can narrow to `POSITIVE`.
 
 Together these say that `polarity(kernel, parent)` in `src/polarity.jl` *reads* a labelling
 and does not merely assert one, which is the claim the package rests on and the one Julia
