@@ -97,3 +97,26 @@ one, both in the order of `labels`, the factor names.
 function ResilienceCore.press_sign_determinacy(cld::AbstractCausalLoopDiagram; kwargs...)
     return ResilienceCore.press_sign_determinacy(Random.default_rng(), cld; kwargs...)
 end
+
+function ResilienceCore.derivation_events(cld::AbstractCausalLoopDiagram)
+    fs = factor_names(cld)
+    n_links = nlinks(cld)
+    n_delayed = count(l -> subpart(cld, l, :link_delay), parts(cld, :Link))
+    n_indet = count(l -> subpart(cld, l, :link_polarity) == INDETERMINATE,
+                    parts(cld, :Link))
+    witness = Dict{Symbol,Any}(:nfactors => length(fs), :nlinks => n_links,
+                               :ndelayed => n_delayed, :nindeterminate => n_indet,
+                               :factors => fs)
+    return ResilienceCore.DerivationEvent[ResilienceCore.DerivationEvent(:causal_loop_diagram,
+                                                                         :cld; inputs=fs,
+                                                                         witness=witness,
+                                                                         verification=:checked_runtime,
+                                                                         note="$(length(fs)) factors, $(n_links) links ($(n_delayed) delayed)")]
+end
+
+function ResilienceCore.derivation_ledger(cld::AbstractCausalLoopDiagram;
+                                          model_name::Symbol=:causal_loop_diagram)
+    meta = Dict{Symbol,Any}(:factors => factor_names(cld), :nlinks => nlinks(cld))
+    return ResilienceCore.ModelLedger(model_name, ResilienceCore.derivation_events(cld),
+                                      meta)
+end

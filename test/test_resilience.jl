@@ -88,4 +88,35 @@ using ResilienceCore: ResilienceCore
         @test Set(shared) ⊇
               Set([:SignPattern, :quasi_sign_stability, :press_sign_determinacy])
     end
+
+    @testset "provenance ledger and coarsening naturality" begin
+        ledger = ResilienceCore.derivation_ledger(modelA; model_name=:hare_lynx)
+        @test ledger.model_name == :hare_lynx
+        @test length(ledger.events) == 1
+        @test ledger.events[1].kind == :causal_loop_diagram
+        @test occursin("hare_lynx", ResilienceCore.ledger_markdown(ledger))
+
+        # Universal naturality harness: coarsen commutes with rig matrix pushforward Q P Qᵀ
+        fmap = Dict(:V => :Prey, :H => :Prey, :P => :Pred)
+        function pushforward_matrix(P, src_names, fmap)
+            dst_names = unique([fmap[s] for s in src_names])
+            k = length(dst_names)
+            idx = Dict(n => i for (i, n) in enumerate(dst_names))
+            Q = fill(NO_EFFECT, k, k)
+            for i in eachindex(src_names), j in eachindex(src_names)
+                Q[idx[fmap[src_names[i]]], idx[fmap[src_names[j]]]] += P[i, j]
+            end
+            return Q
+        end
+        rep = ResilienceCore.check_naturality("cld_coarsen_pushforward",
+                                              d -> coarsen(d, fmap),
+                                              P -> pushforward_matrix(P,
+                                                                      factor_names(modelA),
+                                                                      fmap),
+                                              polarity_matrix, modelA;
+                                              metric=(A, B) -> A == B ? 0.0 : Inf,
+                                              tolerance=0.0)
+        @test rep.passed
+        @test rep.max_defect == 0.0
+    end
 end
