@@ -49,7 +49,7 @@
             @test INDETERMINATE * a === INDETERMINATE
             @test INDETERMINATE + a === INDETERMINATE
         end
-        @test_throws ArgumentError Polarity(4)
+        @test_throws ArgumentError Polarity(6)
     end
 
     @testset "reading a two-state table" begin

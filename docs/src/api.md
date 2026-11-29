@@ -12,9 +12,21 @@ POSITIVE
 NEGATIVE
 NO_EFFECT
 INDETERMINATE
+NONNEGATIVE
+NONPOSITIVE
 polarities
+sign_polarities
 polarity_symbol
 polarity_name
+sign_leq
+sign_join
+sign_mul
+sign_add
+weaken_sign
+is_strict_sign
+is_weak_sign
+is_definite_sign
+path_polarity
 polarity(::FiniteKernel, ::Integer)
 ```
 
@@ -81,6 +93,33 @@ collapse_lags
 compare_diagrams
 DiagramComparison
 subdiagram
+refine_variable
+```
+
+## Open diagrams and emergent feedback homology
+
+Open causal loop diagrams compose along shared interface factors via Catlab-free pushouts
+(ADR 0009) or genuine Catlab ACSet pushouts and coproducts when `Catlab` is loaded
+(`CausalLoopDiagramsCatlabExt`). Baez–Chaudhuri emergent feedback homology counts the
+independent feedback cycles acquired by composition via the Mayer–Vietoris exact sequence.
+
+```@docs
+OpenCausalLoopDiagram
+open_cld
+apex
+inputs(::OpenCausalLoopDiagram)
+outputs
+interface_variables
+compose_open
+glue_open
+otimes_open
+compose_open_catlab
+glue_open_catlab
+otimes_open_catlab
+betti1
+EmergentFeedbackReport
+emergent_feedback_homology
+emergent_loops
 ```
 
 ## Motifs

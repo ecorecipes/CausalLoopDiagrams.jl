@@ -29,6 +29,14 @@ struct Loop
     delay::Bool
 end
 
+function Base.:(==)(a::Loop, b::Loop)
+    return a.factors == b.factors && a.polarity == b.polarity && a.delay == b.delay
+end
+
+function Base.hash(l::Loop, h::UInt)
+    return hash(l.delay, hash(l.polarity, hash(l.factors, h)))
+end
+
 """
     polarity(loop::Loop) -> Polarity
 
@@ -68,6 +76,8 @@ loop_length(loop::Loop) = length(loop.factors)
 function _loop_kind(loop::Loop)
     loop.polarity == POSITIVE && return "reinforcing"
     loop.polarity == NEGATIVE && return "balancing"
+    loop.polarity == NONNEGATIVE && return "weakly reinforcing"
+    loop.polarity == NONPOSITIVE && return "weakly balancing"
     loop.polarity == NO_EFFECT && return "not live"
     return "undetermined"
 end
@@ -215,19 +225,45 @@ function instantaneous_loops(cld::AbstractCausalLoopDiagram; max_loops::Integer=
 end
 
 """
+    path_polarity(cld::AbstractCausalLoopDiagram, factors::AbstractVector{Symbol}) -> Polarity
+
+The polarity of the directed path visiting `factors[1] -> factors[2] -> ... -> factors[end]`
+in `cld`: the product of `link_polarity` along consecutive pairs. Returns `one(Polarity)`
+(`POSITIVE`) for an empty or single-factor path. Throws [`UnknownFactorError`](@ref) if
+any factor is not in `cld`, or `ArgumentError` if a consecutive pair has no link.
+"""
+function path_polarity(cld::AbstractCausalLoopDiagram, factors::AbstractVector{Symbol})
+    for v in factors
+        has_factor(cld, v) || throw(UnknownFactorError(v, factor_names(cld)))
+    end
+    length(factors) <= 1 && return one(Polarity)
+    p = one(Polarity)
+    for i in 1:(length(factors) - 1)
+        u, v = factors[i], factors[i + 1]
+        has_link(cld, u, v) ||
+            throw(ArgumentError("there is no link from $(u) to $(v) along the path"))
+        p = sign_mul(p, link_polarity(cld, u, v))
+    end
+    return p
+end
+
+"""
     loop_summary(cld; max_loops = 1_000) -> NamedTuple
 
-Counts of the loops of a diagram: `(; loops, reinforcing, balancing, undetermined,
-inactive, delayed, instantaneous)`. `undetermined` counts the loops whose polarity is
-[`INDETERMINATE`](@ref) and `inactive` those whose polarity is [`NO_EFFECT`](@ref), so
-`loops == reinforcing + balancing + undetermined + inactive` and
-`loops == delayed + instantaneous`.
+Counts of the loops of a diagram: `(; loops, reinforcing, balancing, weak_reinforcing,
+weak_balancing, undetermined, inactive, delayed, instantaneous)`. `weak_reinforcing`
+counts [`NONNEGATIVE`](@ref) loops, `weak_balancing` counts [`NONPOSITIVE`](@ref) loops,
+`undetermined` counts [`INDETERMINATE`](@ref) loops, and `inactive` counts
+[`NO_EFFECT`](@ref) loops, so `loops == reinforcing + balancing + weak_reinforcing +
+weak_balancing + undetermined + inactive` and `loops == delayed + instantaneous`.
 """
 function loop_summary(cld::AbstractCausalLoopDiagram; max_loops::Integer=1_000)
     ls = loops(cld; max_loops=max_loops)
     return (loops=length(ls),
             reinforcing=count(reinforcing, ls),
             balancing=count(balancing, ls),
+            weak_reinforcing=count(l -> polarity(l) == NONNEGATIVE, ls),
+            weak_balancing=count(l -> polarity(l) == NONPOSITIVE, ls),
             undetermined=count(l -> polarity(l) == INDETERMINATE, ls),
             inactive=count(l -> polarity(l) == NO_EFFECT, ls),
             delayed=count(is_delayed, ls),

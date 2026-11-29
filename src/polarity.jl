@@ -16,14 +16,18 @@
 """
     Polarity
 
-The label on a link of a [`CausalLoopDiagram`](@ref): one of [`POSITIVE`](@ref),
-[`NEGATIVE`](@ref), [`NO_EFFECT`](@ref) and [`INDETERMINATE`](@ref).
+The label on a link of a [`CausalLoopDiagram`](@ref): one of the four core polarities
+[`NO_EFFECT`](@ref), [`POSITIVE`](@ref), [`NEGATIVE`](@ref) and [`INDETERMINATE`](@ref),
+or the two weak-monotonicity polarities [`NONNEGATIVE`](@ref) and [`NONPOSITIVE`](@ref).
 
-The four values are the subsets `{0}`, `{+}`, `{-}` and `{0, +, -}` of the sign
-hyperfield, and they form a commutative rig under its operations
-[Baez2024](@cite): `*` composes links along a path (so `one(Polarity) == POSITIVE`) and
-`+` combines links in parallel (so `zero(Polarity) == NO_EFFECT`). Negation is
-multiplication by `NEGATIVE`.
+The six values are the six non-empty addition-closed subsets `{0}`, `{+}`, `{-}`,
+`{0, +}`, `{0, -}` and `{0, +, -}` of the sign hyperfield. They form a commutative
+idempotent rig under its operations [Baez2024](@cite) (`*` / [`sign_mul`](@ref) composes
+links along a path with unit `one(Polarity) == POSITIVE`, and `+` / [`sign_add`](@ref)
+combines links in parallel with unit `zero(Polarity) == NO_EFFECT`), as well as a
+join-semilattice under subset inclusion ([`sign_leq`](@ref) / `issubset`, with least upper
+bound [`sign_join`](@ref) and top [`INDETERMINATE`](@ref)). The four core polarities
+([`polarities`](@ref)) form a closed sub-rig. Negation is multiplication by `NEGATIVE`.
 
 `show` prints the symbol ([`polarity_symbol`](@ref)), so a vector of polarities reads as
 a row of signs.
@@ -45,9 +49,10 @@ julia> (one(Polarity), zero(Polarity))
 struct Polarity
     code::UInt8
     function Polarity(code::Integer)
-        0 <= code <= 3 ||
-            throw(ArgumentError("a Polarity code is 0 to 3; got $(code). Use POSITIVE, " *
-                                "NEGATIVE, NO_EFFECT or INDETERMINATE."))
+        0 <= code <= 5 ||
+            throw(ArgumentError("a Polarity code is 0 to 5; got $(code). Use NO_EFFECT, " *
+                                "POSITIVE, NEGATIVE, INDETERMINATE, NONNEGATIVE or " *
+                                "NONPOSITIVE."))
         return new(UInt8(code))
     end
 end
@@ -56,8 +61,8 @@ end
     NO_EFFECT
 
 The polarity of a link along which nothing moves: the table of the child does not depend
-on this parent at all. It is the additive unit of [`Polarity`](@ref) (`zero(Polarity)`)
-and absorbing for `*`, and prints as `0`.
+on this parent at all (`{0}`). It is the additive unit of [`Polarity`](@ref)
+(`zero(Polarity)`) and absorbing for `*`, and prints as `0`.
 
 Baez's three-element monoid `{+, 0, -}` writes `0` for an *indeterminate* sign and has no
 element for this one; here the two are [`INDETERMINATE`](@ref) and `NO_EFFECT`
@@ -68,8 +73,8 @@ const NO_EFFECT = Polarity(0)
 """
     POSITIVE
 
-The polarity of a link along which the child moves the same way as the parent: raising the
-parent raises the child in the sense of stochastic dominance (see
+The polarity of a link along which the child moves the same way as the parent (`{+}`):
+raising the parent raises the child in the sense of stochastic dominance (see
 [`polarity`](@ref polarity(::FiniteKernel, ::Integer))). It is the multiplicative unit of
 [`Polarity`](@ref) (`one(Polarity)`) and prints as `+`.
 """
@@ -78,7 +83,7 @@ const POSITIVE = Polarity(1)
 """
     NEGATIVE
 
-The polarity of a link along which the child moves the opposite way to the parent.
+The polarity of a link along which the child moves the opposite way to the parent (`{-}`).
 Prints as `-`.
 """
 const NEGATIVE = Polarity(2)
@@ -86,37 +91,94 @@ const NEGATIVE = Polarity(2)
 """
     INDETERMINATE
 
-The polarity of a link with no consistent direction: the child depends on the parent, but
-whether it rises or falls depends on the other parents, or on which pair of parent levels
-is compared. Prints as `?`.
+The polarity of a link with no consistent direction (`{0, +, -}`): the child depends on the
+parent, but whether it rises or falls depends on the other parents, or on which pair of
+parent levels is compared. Prints as `?`.
 
-This is the value a genuine interaction takes, and it is the honest label for a link out of
-a variable whose states carry no order at all (a treatment with several incomparable
-options, say); [`causal_loop_diagram`](@ref causal_loop_diagram(::BayesModel)) takes an
-`unordered` keyword that marks such variables.
+This is the top element of the six-element sign poset, the value a genuine interaction
+takes, and the honest label for a link out of a variable whose states carry no order at
+all (a treatment with several incomparable options, say);
+[`causal_loop_diagram`](@ref causal_loop_diagram(::BayesModel)) takes an `unordered`
+keyword that marks such variables.
 """
 const INDETERMINATE = Polarity(3)
 
 """
+    NONNEGATIVE
+
+The weak-monotonicity polarity `{0, +}`: the child never falls as the parent rises, and
+may remain flat. Prints as `0+`.
+
+`NONNEGATIVE` is the least upper bound `sign_join(NO_EFFECT, POSITIVE)` in the six-element
+sign poset. Weak monotonicity is closed under composition (`NONNEGATIVE * NONNEGATIVE ==
+NONNEGATIVE`), which is the lax-functorial sign domain for multi-state kernels where two
+strictly `POSITIVE` steps can compose to `NO_EFFECT`.
+"""
+const NONNEGATIVE = Polarity(4)
+
+"""
+    NONPOSITIVE
+
+The weak-monotonicity polarity `{0, -}`: the child never rises as the parent rises, and
+may remain flat. Prints as `0-`.
+
+`NONPOSITIVE` is the least upper bound `sign_join(NO_EFFECT, NEGATIVE)` in the six-element
+sign poset, and `-NONNEGATIVE == NONPOSITIVE`.
+"""
+const NONPOSITIVE = Polarity(5)
+
+"""
     polarities() -> NTuple{4, Polarity}
 
-The four polarities in the order [`NO_EFFECT`](@ref), [`POSITIVE`](@ref),
-[`NEGATIVE`](@ref), [`INDETERMINATE`](@ref).
+The four core polarities in the order [`NO_EFFECT`](@ref), [`POSITIVE`](@ref),
+[`NEGATIVE`](@ref), [`INDETERMINATE`](@ref). See [`sign_polarities`](@ref) for all six
+elements of the weak/strict sign poset.
 """
 polarities() = (NO_EFFECT, POSITIVE, NEGATIVE, INDETERMINATE)
 
-# Multiplication (composition along a path) and addition (parallel links), as 4x4 tables
-# indexed by `code + 1`. Written out rather than derived so that the Lean project's tables
-# can be compared with these line by line.
-const _TIMES = Polarity[NO_EFFECT NO_EFFECT NO_EFFECT NO_EFFECT
-                        NO_EFFECT POSITIVE NEGATIVE INDETERMINATE
-                        NO_EFFECT NEGATIVE POSITIVE INDETERMINATE
-                        NO_EFFECT INDETERMINATE INDETERMINATE INDETERMINATE]
+"""
+    sign_polarities() -> NTuple{6, Polarity}
 
-const _PLUS = Polarity[NO_EFFECT POSITIVE NEGATIVE INDETERMINATE
-                       POSITIVE POSITIVE INDETERMINATE INDETERMINATE
-                       NEGATIVE INDETERMINATE NEGATIVE INDETERMINATE
-                       INDETERMINATE INDETERMINATE INDETERMINATE INDETERMINATE]
+All six elements of the weak/strict sign poset in the order [`NO_EFFECT`](@ref),
+[`POSITIVE`](@ref), [`NEGATIVE`](@ref), [`NONNEGATIVE`](@ref), [`NONPOSITIVE`](@ref),
+[`INDETERMINATE`](@ref).
+"""
+function sign_polarities()
+    return (NO_EFFECT, POSITIVE, NEGATIVE, NONNEGATIVE, NONPOSITIVE, INDETERMINATE)
+end
+
+# Multiplication (composition along a path), addition (parallel links), join (least upper
+# bound in the subset poset), and subset inclusion (`<=`), as 6x6 tables indexed by
+# `code + 1` (0 = NO_EFFECT, 1 = POSITIVE, 2 = NEGATIVE, 3 = INDETERMINATE,
+# 4 = NONNEGATIVE, 5 = NONPOSITIVE). Written out explicitly so that the Lean project's
+# tables in `proofs/CausalLoopDiagramsProofs/SignPoset6.lean` can be compared line by line.
+const _TIMES = Polarity[NO_EFFECT NO_EFFECT NO_EFFECT NO_EFFECT NO_EFFECT NO_EFFECT
+                        NO_EFFECT POSITIVE NEGATIVE INDETERMINATE NONNEGATIVE NONPOSITIVE
+                        NO_EFFECT NEGATIVE POSITIVE INDETERMINATE NONPOSITIVE NONNEGATIVE
+                        NO_EFFECT INDETERMINATE INDETERMINATE INDETERMINATE INDETERMINATE INDETERMINATE
+                        NO_EFFECT NONNEGATIVE NONPOSITIVE INDETERMINATE NONNEGATIVE NONPOSITIVE
+                        NO_EFFECT NONPOSITIVE NONNEGATIVE INDETERMINATE NONPOSITIVE NONNEGATIVE]
+
+const _PLUS = Polarity[NO_EFFECT POSITIVE NEGATIVE INDETERMINATE NONNEGATIVE NONPOSITIVE
+                       POSITIVE POSITIVE INDETERMINATE INDETERMINATE POSITIVE INDETERMINATE
+                       NEGATIVE INDETERMINATE NEGATIVE INDETERMINATE INDETERMINATE NEGATIVE
+                       INDETERMINATE INDETERMINATE INDETERMINATE INDETERMINATE INDETERMINATE INDETERMINATE
+                       NONNEGATIVE POSITIVE INDETERMINATE INDETERMINATE NONNEGATIVE INDETERMINATE
+                       NONPOSITIVE INDETERMINATE NEGATIVE INDETERMINATE INDETERMINATE NONPOSITIVE]
+
+const _JOIN = Polarity[NO_EFFECT NONNEGATIVE NONPOSITIVE INDETERMINATE NONNEGATIVE NONPOSITIVE
+                       NONNEGATIVE POSITIVE INDETERMINATE INDETERMINATE NONNEGATIVE INDETERMINATE
+                       NONPOSITIVE INDETERMINATE NEGATIVE INDETERMINATE INDETERMINATE NONPOSITIVE
+                       INDETERMINATE INDETERMINATE INDETERMINATE INDETERMINATE INDETERMINATE INDETERMINATE
+                       NONNEGATIVE NONNEGATIVE INDETERMINATE INDETERMINATE NONNEGATIVE INDETERMINATE
+                       NONPOSITIVE INDETERMINATE NONPOSITIVE INDETERMINATE INDETERMINATE NONPOSITIVE]
+
+const _LEQ = Bool[true false false true true true
+                  false true false true true false
+                  false false true true false true
+                  false false false true false false
+                  false false false true true false
+                  false false false true false true]
 
 Base.:*(a::Polarity, b::Polarity) = _TIMES[Int(a.code) + 1, Int(b.code) + 1]
 Base.:+(a::Polarity, b::Polarity) = _PLUS[Int(a.code) + 1, Int(b.code) + 1]
@@ -127,27 +189,103 @@ Base.zero(::Type{Polarity}) = NO_EFFECT
 Base.zero(::Polarity) = NO_EFFECT
 
 """
+    sign_mul(a::Polarity, b::Polarity) -> Polarity
+
+Compose two polarities along a path in the six-element sign rig. Identical to `a * b`.
+"""
+sign_mul(a::Polarity, b::Polarity) = a * b
+
+"""
+    sign_add(a::Polarity, b::Polarity) -> Polarity
+
+Combine two parallel polarities in the six-element sign hyperfield rig. Identical to
+`a + b`: e.g. `sign_add(NONNEGATIVE, POSITIVE) === POSITIVE` and
+`sign_add(NONNEGATIVE, NEGATIVE) === INDETERMINATE`.
+"""
+sign_add(a::Polarity, b::Polarity) = a + b
+
+"""
+    sign_leq(a::Polarity, b::Polarity) -> Bool
+
+Subset-inclusion partial order `a ⊑ b` in the six-element weak/strict sign poset:
+`{0}`, `{+}` and `{-}` are the minimal atoms, `{0}` and `{+}` sit below
+[`NONNEGATIVE`](@ref) (`{0, +}`), `{0}` and `{-}` sit below [`NONPOSITIVE`](@ref)
+(`{0, -}`), and every element sits below [`INDETERMINATE`](@ref) (`{0, +, -}`).
+
+Identical to `issubset(a, b)`.
+"""
+sign_leq(a::Polarity, b::Polarity) = _LEQ[Int(a.code) + 1, Int(b.code) + 1]
+
+"""
+    sign_join(a::Polarity, b::Polarity) -> Polarity
+    sign_join(a::Polarity, b::Polarity, rest::Polarity...) -> Polarity
+
+Least upper bound (join) in the six-element sign poset ordered by [`sign_leq`](@ref).
+For example `sign_join(NO_EFFECT, POSITIVE) === NONNEGATIVE`,
+`sign_join(NO_EFFECT, NEGATIVE) === NONPOSITIVE`, and
+`sign_join(POSITIVE, NEGATIVE) === INDETERMINATE`.
+"""
+sign_join(a::Polarity, b::Polarity) = _JOIN[Int(a.code) + 1, Int(b.code) + 1]
+function sign_join(a::Polarity, b::Polarity, rest::Polarity...)
+    return foldl(sign_join, rest; init=sign_join(a, b))
+end
+
+"""
+    weaken_sign(p::Polarity) -> Polarity
+
+Adjoin zero to a sign: `sign_join(p, NO_EFFECT)`. Maps [`POSITIVE`](@ref) to
+[`NONNEGATIVE`](@ref), [`NEGATIVE`](@ref) to [`NONPOSITIVE`](@ref), and leaves
+[`NO_EFFECT`](@ref), [`NONNEGATIVE`](@ref), [`NONPOSITIVE`](@ref) and
+[`INDETERMINATE`](@ref) unchanged.
+"""
+weaken_sign(p::Polarity) = sign_join(p, NO_EFFECT)
+
+"""
+    is_strict_sign(p::Polarity) -> Bool
+
+Whether `p` is a strictly signed polarity admitting no zero: [`POSITIVE`](@ref) or
+[`NEGATIVE`](@ref).
+"""
+is_strict_sign(p::Polarity) = p == POSITIVE || p == NEGATIVE
+
+"""
+    is_weak_sign(p::Polarity) -> Bool
+
+Whether `p` is one of the two weak-monotonicity polarities admitting zero and one sign:
+[`NONNEGATIVE`](@ref) or [`NONPOSITIVE`](@ref).
+"""
+is_weak_sign(p::Polarity) = p == NONNEGATIVE || p == NONPOSITIVE
+
+"""
+    is_definite_sign(p::Polarity) -> Bool
+
+Whether `p` is a singleton polarity: [`NO_EFFECT`](@ref), [`POSITIVE`](@ref) or
+[`NEGATIVE`](@ref). Path composition over definite signs is strictly functorial.
+"""
+is_definite_sign(p::Polarity) = p == NO_EFFECT || p == POSITIVE || p == NEGATIVE
+
+"""
+    path_polarity(ps::AbstractVector{Polarity}) -> Polarity
+
+The polarity of a sequence of link polarities along a path: their product in the
+six-element sign rig, with `one(Polarity) == POSITIVE` for the empty path.
+"""
+path_polarity(ps::AbstractVector{Polarity}) = reduce(sign_mul, ps; init=one(Polarity))
+
+"""
     issubset(a::Polarity, b::Polarity) -> Bool
 
-Whether every sign `a` admits is a sign `b` admits, in the subset order the four
-polarities carry by construction: `{0}`, `{+}` and `{-}` are the three atoms, each
-contained in itself and in `{0, +, -}` ([`INDETERMINATE`](@ref)) and in nothing else.
-
-It is a partial order, not a total one -- [`POSITIVE`](@ref) and [`NEGATIVE`](@ref) are
-incomparable -- with `INDETERMINATE` as its greatest element. There is no least element,
-because the empty set is not one of the four.
+Whether every sign `a` admits is a sign `b` admits, in the subset order on the six-element
+sign poset (see [`sign_leq`](@ref)): `{0}`, `{+}` and `{-}` are the three atoms,
+`{0}, {+} ⊆ {0, +}` ([`NONNEGATIVE`](@ref)), `{0}, {-} ⊆ {0, -}` ([`NONPOSITIVE`](@ref)),
+and all six sit below `{0, +, -}` ([`INDETERMINATE`](@ref)). On the four core polarities
+this reduces to `a == b || b == INDETERMINATE`.
 
 This is the order a motif matches along (see [`occurrences`](@ref)), and the direction
 matters: a motif link matches a diagram's link when `issubset(diagram_label,
 motif_label)`, the label found being one of the signs the motif will admit. So a motif link
-labelled `INDETERMINATE` asks only that *some* link be there and matches whatever sign it
-carries, while one labelled `POSITIVE` matches a positive link alone. The wildcard of the
-motif search is therefore not an extra value added for it, but the top of the rig that was
-already there.
-
-Read the other way the containment says something different and also true: a link which is
-genuinely `INDETERMINATE` does **not** match a motif asking for `POSITIVE`, because the
-diagram does not claim that sign.
+labelled `INDETERMINATE` matches any sign, one labelled `NONNEGATIVE` matches `NO_EFFECT`,
+`POSITIVE` or `NONNEGATIVE`, and one labelled `POSITIVE` matches a positive link alone.
 
 ```jldoctest
 julia> issubset(POSITIVE, INDETERMINATE)
@@ -160,23 +298,25 @@ julia> issubset(POSITIVE, NEGATIVE)
 false
 ```
 """
-Base.issubset(a::Polarity, b::Polarity) = a == b || b == INDETERMINATE
+Base.issubset(a::Polarity, b::Polarity) = sign_leq(a, b)
 
-const _SYMBOLS = ("0", "+", "-", "?")
-const _NAMES = (:no_effect, :positive, :negative, :indeterminate)
+const _SYMBOLS = ("0", "+", "-", "?", "0+", "0-")
+const _NAMES = (:no_effect, :positive, :negative, :indeterminate, :nonnegative,
+                :nonpositive)
 
 """
     polarity_symbol(p::Polarity) -> String
 
-The one-character form of a polarity, as the figures and tables print it: `"0"`, `"+"`,
-`"-"` or `"?"`.
+The short symbol of a polarity, as the figures and tables print it: `"0"`, `"+"`, `"-"`,
+`"?"`, `"0+"` or `"0-"`.
 """
 polarity_symbol(p::Polarity) = _SYMBOLS[Int(p.code) + 1]
 
 """
     polarity_name(p::Polarity) -> Symbol
 
-The polarity as a word: `:no_effect`, `:positive`, `:negative` or `:indeterminate`.
+The polarity as a word: `:no_effect`, `:positive`, `:negative`, `:indeterminate`,
+`:nonnegative` or `:nonpositive`.
 """
 polarity_name(p::Polarity) = _NAMES[Int(p.code) + 1]
 

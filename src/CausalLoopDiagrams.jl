@@ -65,11 +65,11 @@ using OrderedCollections: OrderedDict
 
 using FiniteKernels: FiniteKernel, FiniteAxis, FiniteSpace, cpt, axis_names, DEFAULT_ATOL
 
-using BayesianNetworks: BayesModel, DynamicBayesModel, Graphviz, syntax, variables,
-                        variable_name, mechanisms, target, inputs, kernel, conditional,
+using BayesianNetworks: BayesianNetworks, BayesModel, DynamicBayesModel, Graphviz, syntax,
+                        variables, variable_name, mechanisms, target, kernel, conditional,
                         lag_of, transition_network
 
-import BayesianNetworks: to_graphviz
+import BayesianNetworks: inputs, to_graphviz
 
 using Random: Random, AbstractRNG
 
@@ -77,8 +77,10 @@ using ResilienceCore: ResilienceCore
 using ResilienceCore: SignPattern, quasi_sign_stability, press_sign_determinacy
 
 # Polarities: the labels and how a conditional probability table is read as one
-export Polarity, POSITIVE, NEGATIVE, NO_EFFECT, INDETERMINATE, polarities, polarity,
-       polarity_symbol, polarity_name
+export Polarity, POSITIVE, NEGATIVE, NO_EFFECT, INDETERMINATE, NONNEGATIVE, NONPOSITIVE,
+       polarities, sign_polarities, polarity, polarity_symbol, polarity_name, sign_leq,
+       sign_join, sign_mul, sign_add, weaken_sign, is_strict_sign, is_weak_sign,
+       is_definite_sign, path_polarity
 # The diagram
 export SchCausalLoop, AbstractCausalLoopDiagram, CausalLoopDiagramUntyped,
        CausalLoopDiagram, LinkSpec, link, delayed, causal_loop_diagram, add_factor!,
@@ -90,6 +92,11 @@ export Loop, loops, loop_polarity, loop_length, loop_summary, delayed_loops,
        instantaneous_loops, reinforcing, balancing, is_delayed
 # Maps between diagrams
 export coarsen, collapse_lags, compare_diagrams, DiagramComparison, subdiagram
+# Open diagrams, refinement, and emergent feedback homology (Bridge 6, ADR 0009)
+export OpenCausalLoopDiagram, open_cld, apex, inputs, outputs, interface_variables,
+       compose_open, glue_open, otimes_open, compose_open_catlab, glue_open_catlab,
+       otimes_open_catlab, refine_variable, betti1, EmergentFeedbackReport,
+       emergent_feedback_homology, emergent_loops
 # Motifs: the shapes a diagram is made of, and the census of them across a collection
 export MotifOccurrence, host_factors, motif_factors, occurrences, count_occurrences,
        has_motif, motif_key, canonical_motif, MOTIF_LIBRARY, motif, motif_names,
@@ -109,6 +116,7 @@ include("loops.jl")
 include("extraction.jl")
 include("morphisms.jl")
 include("motifs.jl")
+include("open.jl")
 include("graphics.jl")
 include("resilience.jl")
 

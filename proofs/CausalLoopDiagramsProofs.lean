@@ -2,6 +2,7 @@ import CausalLoopDiagramsProofs.Basic
 import CausalLoopDiagramsProofs.Rig
 import CausalLoopDiagramsProofs.Order
 import CausalLoopDiagramsProofs.Loops
+import CausalLoopDiagramsProofs.SignPoset6
 
 /-!
 # CausalLoopDiagramsProofs
@@ -24,10 +25,14 @@ Modules, in import order:
 - `Loops`: the polarity of a path as a product over a list, its functoriality
   (`pathPolarity_append`), and the theorem that a loop's polarity does not depend on where
   the loop is cut (`pathPolarity_rotate`).
+- `SignPoset6`: the six-element weak/strict sign poset (`zero`, `pos`, `neg`, `nonneg`,
+  `nonpos`, `ambig`), its partial order, join-semilattice, commutative idempotent rig
+  laws, integer concretisation soundness (`mul_sound`, `add_sound`), and lax functoriality
+  of path polarity with strict-inequality witnesses for weak and ambiguous composition.
 - `Roadmap`: what is not proved, and the two things the composition theorem does not cover.
 
 Mathlib-free by decision (ADR 0026), and this library still is: `lake build` builds exactly
-the four modules above. The composition theorem -- that monotone kernels compose, so the
+the five modules above. The composition theorem -- that monotone kernels compose, so the
 polarity of a path is the product of the polarities of its links -- is proved in the
 separate `Theory` library, which is built against Mathlib because it quantifies over
 real-valued conditional probability tables and its proof is summation by parts (ADR 0028).

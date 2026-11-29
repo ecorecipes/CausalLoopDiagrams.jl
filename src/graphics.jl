@@ -9,7 +9,8 @@
 const _GV_FONT = "Helvetica"
 
 const _POLARITY_COLOUR = Dict(POSITIVE => "darkgreen", NEGATIVE => "firebrick",
-                              NO_EFFECT => "grey70", INDETERMINATE => "grey40")
+                              NO_EFFECT => "grey70", INDETERMINATE => "grey40",
+                              NONNEGATIVE => "mediumseagreen", NONPOSITIVE => "indianred")
 
 _gv_string(x) = x isa AbstractString ? String(x) : string(x)
 _gv_attrs(d::AbstractDict) = Dict{Symbol,String}(Symbol(k) => _gv_string(v) for (k, v) in d)
