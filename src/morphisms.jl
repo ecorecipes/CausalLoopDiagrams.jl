@@ -65,12 +65,20 @@ function coarsen(cld::AbstractCausalLoopDiagram, f; combine::Bool=true)
     return combine ? _combine(out) : out
 end
 
+const _LAG_PATTERN = r"^(.+)\[t-(\d+)\]$"
+
+function _lag_of(name::Symbol)
+    m = match(_LAG_PATTERN, String(name))
+    m === nothing && return (name, 0)
+    return (Symbol(m.captures[1]), parse(Int, m.captures[2]))
+end
+
 """
     collapse_lags(cld) -> CausalLoopDiagram
 
 The diagram with its time index quotiented away: a factor named `X[t-k]` becomes `X`, and a
 link that crosses a slice boundary becomes a [`delayed`](@ref) link. Names follow
-BayesianNetworks' lag convention, which `lag_of` parses.
+`BayesianNetworks`' lag convention (`X[t-k]` parsed to `(:X, k)`).
 
 This is the operation that turns a transition template back into a diagram with loops in
 it. The template is acyclic, as every Bayesian network must be; the loops are carried by
@@ -84,11 +92,11 @@ whose polarity is the sum of the two.
 function collapse_lags(cld::AbstractCausalLoopDiagram)
     out = CausalLoopDiagram()
     for name in factor_names(cld)
-        add_factor!(out, first(lag_of(name)))
+        add_factor!(out, first(_lag_of(name)))
     end
     for row in link_table(cld)
-        source, source_lag = lag_of(row.source)
-        target, target_lag = lag_of(row.target)
+        source, source_lag = _lag_of(row.source)
+        target, target_lag = _lag_of(row.target)
         add_link!(out, source, target, row.polarity;
                   delay=row.delay || source_lag > target_lag)
     end
@@ -135,8 +143,7 @@ Three uses, all of them checks that something has not been assumed.
   - A hand-drawn sketch against the diagram read off the finished network says which links
     the modelling kept, which it silently re-signed, and which feedback it had to cut.
   - The `:structural` against the `:observational` reading of one network (see
-    [`causal_loop_diagram`](@ref causal_loop_diagram(::BayesModel))) says where the
-    direction two variables move together is not the direction intervening on one moves the
+    `causal_loop_diagram(::BayesModel)`) says where the direction two variables move together is not the direction intervening on one moves the
     other. Those links are the confounded ones, and a diagram drawn from observed
     co-movement has them wrong while claiming to be causal.
   - A diagram against the collapse of a dynamic model's template ([`collapse_lags`](@ref))

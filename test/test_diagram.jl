@@ -93,11 +93,19 @@
         @test d[factor_id(sketch, :Vigour), factor_id(sketch, :Infection)]
     end
 
-    @testset "printing names the polarity and the delay" begin
+    @testset "printing, equality, hashing, and copying" begin
+        @test sketch isa AbstractCausalLoopDiagram
         text = sprint(show, MIME"text/plain"(), sketch)
         @test occursin("4 factors and 5 links", text)
         @test occursin("Inoculum -(+)-> Infection", text)
         @test occursin("Defoliation -(-)-> Vigour", text)
         @test occursin("(delayed)", text)
+        @test sprint(show, sketch) == "CausalLoopDiagram(4 factors, 5 links)"
+        cloned = copy(sketch)
+        @test cloned == sketch
+        @test hash(cloned) == hash(sketch)
+        add_factor!(cloned, :Extra)
+        @test cloned != sketch
+        @test !has_factor(sketch, :Extra)
     end
 end

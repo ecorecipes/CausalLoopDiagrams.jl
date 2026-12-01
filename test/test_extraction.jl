@@ -119,4 +119,113 @@ end
         @test is_delayed(grazing)
         @test isempty(instantaneous_loops(collapsed))
     end
+
+    @testset "zero export clashes with BayesianNetworks" begin
+        cld_names = Set(names(CausalLoopDiagrams))
+        bn_names = Set(names(BayesianNetworks))
+        for s in intersect(cld_names, bn_names)
+            @test getfield(CausalLoopDiagrams, s) === getfield(BayesianNetworks, s)
+        end
+    end
+
+    @testset "BayesianNetworks.inputs on OpenCausalLoopDiagram" begin
+        cld = causal_loop_diagram([(:X, :M) => POSITIVE, (:M, :Y) => NEGATIVE])
+        o = open_cld(cld; inputs=[:X], outputs=[:Y])
+        @test inputs(o) == [:X]
+        @test inputs(o) == input_variables(o)
+    end
+
+    @testset "another package's errors pass through unchanged" begin
+        @test_throws ArgumentError causal_loop_diagram(reference_habitat_model();
+                                                       mode=:sideways)
+        bn = bayesnet(:A => [:low, :high], :B => [:low, :high]; mechanisms=[:B => :A])
+        @test_throws BayesianNetworks.BayesNetError causal_loop_diagram(BayesModel(bn))
+    end
+
+    @testset "a motif of a network read off its tables" begin
+        m = reference_habitat_model()
+        cld = causal_loop_diagram(m)
+        @test !has_motif(motif(:common_cause), cld)
+        @test count_occurrences(motif(:common_effect), cld) == 4
+        @test Set(occ[:C] for occ in occurrences(motif(:common_effect), cld)) ==
+              Set([:SoilMoisture, :Vegetation])
+        @test isempty(occurrences(motif(:predator_prey), cld))
+        @test isempty(occurrences(motif(:self_reinforcing), cld))
+        @test isempty(motif_census([cld]; size=1))
+    end
+
+    @testset "BayesianNetworks.to_graphviz rendering" begin
+        cld = causal_loop_diagram([(:Inoculum, :Infection) => POSITIVE,
+                                   (:Infection, :Defoliation) => POSITIVE,
+                                   (:Defoliation, :Vigour) => NEGATIVE,
+                                   delayed((:Vigour, :Infection) => NEGATIVE)])
+        g = to_graphviz(cld)
+        @test g isa BayesianNetworks.Graphviz.Graph
+        dot = sprint(show, MIME"text/plain"(), g)
+        @test dot == to_dot(cld)
+        @test sprint(show, MIME"text/plain"(), CausalLoopDiagrams.to_graphviz(cld)) == dot
+        @test occursin("digraph", dot)
+        for name in factor_names(cld)
+            @test occursin(string(name), dot)
+        end
+        @test count("->", dot) == nlinks(cld)
+        @test occursin("darkgreen", dot)
+        @test occursin("firebrick", dot)
+        @test count("dashed", dot) == 1
+
+        grey = sprint(show, MIME"text/plain"(),
+                      to_graphviz(causal_loop_diagram([(:A, :B) => NO_EFFECT,
+                                                       (:B, :C) => INDETERMINATE])))
+        @test occursin("grey70", grey)
+        @test occursin("grey40", grey)
+        @test !occursin("darkgreen", grey)
+
+        weak = sprint(show, MIME"text/plain"(),
+                      to_graphviz(causal_loop_diagram([(:A, :B) => NONNEGATIVE,
+                                                       (:B, :C) => NONPOSITIVE])))
+        @test occursin("mediumseagreen", weak)
+        @test occursin("indianred", weak)
+        @test occursin("0+", weak)
+        @test occursin("0-", weak)
+
+        loop = only(loops(cld))
+        marked = sprint(show, MIME"text/plain"(), to_graphviz(cld; highlight=loop))
+        @test count("penwidth", marked) == loop_length(loop)
+        by_name = sprint(show, MIME"text/plain"(),
+                         to_graphviz(cld; highlight=loop.factors))
+        @test count("penwidth", by_name) == loop_length(loop)
+        @test !occursin("penwidth", dot)
+
+        named = sprint(show, MIME"text/plain"(),
+                       to_graphviz(cld; name="loops", rankdir="TB",
+                                   node_attrs=Dict(:shape => "box")))
+        @test occursin("loops", named)
+        @test occursin("TB", named)
+        @test occursin("box", named)
+
+        boxed = sprint(show, MIME"text/plain"(),
+                       to_graphviz(cld;
+                                   groups=["Pathogen" => [:Inoculum, :Infection],
+                                           "Host" => [:Defoliation, :Vigour]]))
+        @test count("cluster_", boxed) == 2
+        @test occursin("Pathogen", boxed)
+        @test occursin("Host", boxed)
+        for name in factor_names(cld)
+            @test count("label=\"$(name)\"", boxed) == 1
+        end
+        @test count("->", boxed) == nlinks(cld)
+        @test !occursin("cluster_", dot)
+
+        partial = sprint(show, MIME"text/plain"(),
+                         to_graphviz(cld; groups=["Pathogen" => [:Inoculum]]))
+        @test count("cluster_", partial) == 1
+        for name in factor_names(cld)
+            @test count("label=\"$(name)\"", partial) == 1
+        end
+
+        @test_throws UnknownFactorError to_graphviz(cld; groups=["x" => [:Nonesuch]])
+        @test_throws ArgumentError to_graphviz(cld;
+                                               groups=["a" => [:Inoculum],
+                                                       "b" => [:Inoculum]])
+    end
 end

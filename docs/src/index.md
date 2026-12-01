@@ -1,8 +1,9 @@
 # CausalLoopDiagrams.jl
 
-Causal loop diagrams as labelled graphs, and the bridge between them and the
-Bayesian networks of the ecorecipes ecosystem
-(`CausalLoopDiagrams` → `BayesianNetworks` → `FiniteKernels`).
+Causal loop diagrams as pure-Julia labelled multigraphs, with an optional weak-dependency
+bridge to the Bayesian networks of the ecorecipes ecosystem
+(`CausalLoopDiagrams` → `FiniteKernels`, `ResilienceCore`, `EcologicalInterfaces`;
+weak extensions for `BayesianNetworks`, `Catlab`, and `DecisionAnalysis`).
 
 A causal loop diagram is the first thing a group of people draw when they describe
 a system: factors joined by arrows, each arrow marked with the direction in which

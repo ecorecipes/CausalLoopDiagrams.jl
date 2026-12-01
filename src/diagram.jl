@@ -1,62 +1,33 @@
-# The diagram itself: an ACSet schema for a labelled multigraph, its builders and its
-# accessors.
+# The diagram itself: a pure-Julia labelled multigraph, its builders and its accessors.
 #
 # A causal loop diagram over a monoid M is, in Baez's formulation [Baez2024](@cite), a graph
 # `G` -- a pair of functions source, target from edges to vertices -- together with a
-# labelling of the edges by elements of M. That is exactly a two-table ACSet, so the schema
-# below is the definition rather than an encoding of it. Parallel links are kept, not
-# collapsed: two pathways from one factor to another are two links, and combining them is a
-# deliberate operation (`coarsen`) rather than something the representation does silently.
+# labelling of the edges by elements of M. Parallel links are kept, not collapsed: two
+# pathways from one factor to another are two links, and combining them is a deliberate
+# operation (`coarsen`) rather than something the representation does silently.
 #
-# The schema is an ACSets.jl `BasicSchema` value rather than a Catlab `@present`
-# presentation, so that this package needs no Catlab, following `SchBayesNet` and ADR 0009.
+# Following ADR 0009, the core representation is pure Julia with zero `ACSets` or `Catlab`
+# dependency. When `Catlab` is loaded, `CausalLoopDiagramsCatlabExt` exposes `to_acset`,
+# `from_acset`, `causal_loop_schema`, and genuine Catlab ACSet pushout/coproduct colimits.
 
 """
-    SchCausalLoop
+    AbstractCausalLoopDiagram
 
-Schema of a causal loop diagram: objects `Factor` and `Link`, homs
-`link_source: Link -> Factor` and `link_target: Link -> Factor`, attribute types `Label`,
-`Sign` and `Flag`, and attributes `factor_name` (on `Factor`), `link_polarity` and
-`link_delay` (on `Link`). There are no path equations.
-
-A self-link (`link_source == link_target`) is allowed and means what it says; so are
-parallel links between the same pair of factors.
+Abstract supertype of causal loop diagrams. Every accessor and analysis function in this
+package accepts an `AbstractCausalLoopDiagram`.
 """
-const SchCausalLoop = BasicSchema([:Factor, :Link],
-                                  [(:link_source, :Link, :Factor),
-                                   (:link_target, :Link, :Factor)],
-                                  [:Label, :Sign, :Flag],
-                                  [(:factor_name, :Factor, :Label),
-                                   (:link_polarity, :Link, :Sign),
-                                   (:link_delay, :Link, :Flag)])
+abstract type AbstractCausalLoopDiagram end
 
 """
-    AbstractCausalLoopDiagram{S, Ts, P}
+    CausalLoopDiagram()
 
-Abstract supertype of ACSets whose schema contains [`SchCausalLoop`](@ref). Every accessor
-in this package accepts one.
-"""
-@abstract_acset_type AbstractCausalLoopDiagram
-
-"""
-    CausalLoopDiagramUntyped{Label, Sign, Flag}
-
-ACSet type for [`SchCausalLoop`](@ref) with attribute types left open. Use
-[`CausalLoopDiagram`](@ref) for the standard instantiation.
-"""
-@acset_type CausalLoopDiagramUntyped(SchCausalLoop;
-                                     index=[:link_source, :link_target, :factor_name]) <:
-            AbstractCausalLoopDiagram
-
-"""
-    CausalLoopDiagram
-
-A causal loop diagram with `Symbol` factor names, [`Polarity`](@ref) link labels and
-`Bool` delay flags: `CausalLoopDiagramUntyped{Symbol, Polarity, Bool}`.
+A causal loop diagram with `Symbol` factor names, [`Polarity`](@ref) link labels, and
+`Bool` delay flags, stored as a pure-Julia labelled multigraph preserving insertion order
+of factors and links (including parallel links and self-links).
 
 Build one with [`causal_loop_diagram`](@ref causal_loop_diagram(::AbstractVector)) from a
-list of links, or read one off a Bayesian network with
-[`causal_loop_diagram`](@ref causal_loop_diagram(::BayesModel)).
+list of links, or -- when `BayesianNetworks` is loaded -- read one off a Bayesian network
+with `causal_loop_diagram(::BayesModel)`.
 
 # Example
 
@@ -72,7 +43,48 @@ julia> factor_names(cld)
  :Vigour
 ```
 """
-const CausalLoopDiagram = CausalLoopDiagramUntyped{Symbol,Polarity,Bool}
+mutable struct CausalLoopDiagram <: AbstractCausalLoopDiagram
+    factors::Vector{Symbol}
+    factor_index::Dict{Symbol,Int}
+    link_source::Vector{Int}
+    link_target::Vector{Int}
+    link_polarity::Vector{Polarity}
+    link_delay::Vector{Bool}
+    outgoing::Vector{Vector{Int}}
+end
+
+function CausalLoopDiagram()
+    return CausalLoopDiagram(Symbol[], Dict{Symbol,Int}(), Int[], Int[], Polarity[], Bool[],
+                             Vector{Int}[])
+end
+
+function Base.:(==)(a::CausalLoopDiagram, b::CausalLoopDiagram)
+    return a.factors == b.factors && a.link_source == b.link_source &&
+           a.link_target == b.link_target && a.link_polarity == b.link_polarity &&
+           a.link_delay == b.link_delay
+end
+
+function Base.hash(cld::CausalLoopDiagram, h::UInt)
+    return hash(cld.link_delay,
+                hash(cld.link_polarity,
+                     hash(cld.link_target,
+                          hash(cld.link_source,
+                               hash(cld.factors, hash(:CausalLoopDiagram, h))))))
+end
+
+function Base.copy(cld::CausalLoopDiagram)
+    return CausalLoopDiagram(copy(cld.factors), copy(cld.factor_index),
+                             copy(cld.link_source), copy(cld.link_target),
+                             copy(cld.link_polarity), copy(cld.link_delay),
+                             [copy(v) for v in cld.outgoing])
+end
+
+# Internal link-table primitives so all modules work over `AbstractCausalLoopDiagram`
+# without touching concrete field layouts directly.
+_link_source(cld::CausalLoopDiagram, l::Integer) = cld.link_source[Int(l)]
+_link_target(cld::CausalLoopDiagram, l::Integer) = cld.link_target[Int(l)]
+_link_polarity(cld::CausalLoopDiagram, l::Integer) = cld.link_polarity[Int(l)]
+_link_delay(cld::CausalLoopDiagram, l::Integer) = cld.link_delay[Int(l)]
 
 # Link specifications
 #####################
@@ -138,10 +150,14 @@ delayed(spec) = (s = LinkSpec(spec); LinkSpec(s.source, s.target, s.polarity, tr
 The part id of the factor called `name`, adding it if the diagram does not have it yet.
 Idempotent, so a diagram never acquires two factors with the same name.
 """
-function add_factor!(cld::AbstractCausalLoopDiagram, name::Symbol)
-    existing = incident(cld, name, :factor_name)
-    isempty(existing) || return first(existing)
-    return add_part!(cld, :Factor; factor_name=name)
+function add_factor!(cld::CausalLoopDiagram, name::Symbol)
+    existing = get(cld.factor_index, name, 0)
+    existing == 0 || return existing
+    push!(cld.factors, name)
+    id = length(cld.factors)
+    cld.factor_index[name] = id
+    push!(cld.outgoing, Int[])
+    return id
 end
 
 """
@@ -152,12 +168,17 @@ Add a link and return its part id, adding either endpoint if the diagram does no
 yet. A link parallel to an existing one is added as a second link rather than merged; use
 [`coarsen`](@ref) to combine them.
 """
-function add_link!(cld::AbstractCausalLoopDiagram, source::Symbol, target::Symbol,
+function add_link!(cld::CausalLoopDiagram, source::Symbol, target::Symbol,
                    polarity::Polarity; delay::Bool=false)
     s = add_factor!(cld, source)
     t = add_factor!(cld, target)
-    return add_part!(cld, :Link; link_source=s, link_target=t, link_polarity=polarity,
-                     link_delay=delay)
+    push!(cld.link_source, s)
+    push!(cld.link_target, t)
+    push!(cld.link_polarity, polarity)
+    push!(cld.link_delay, delay)
+    id = length(cld.link_source)
+    push!(cld.outgoing[s], id)
+    return id
 end
 
 function add_link!(cld::AbstractCausalLoopDiagram, spec::LinkSpec)
@@ -201,39 +222,35 @@ end
 
 The number of factors.
 """
-nfactors(cld::AbstractCausalLoopDiagram) = nparts(cld, :Factor)
+nfactors(cld::CausalLoopDiagram) = length(cld.factors)
 
 """
     nlinks(cld) -> Int
 
 The number of links, counting parallel links separately.
 """
-nlinks(cld::AbstractCausalLoopDiagram) = nparts(cld, :Link)
+nlinks(cld::CausalLoopDiagram) = length(cld.link_source)
 
 """
     factor_names(cld) -> Vector{Symbol}
 
 The names of the factors in part-id order, which is the order they were added in.
 """
-factor_names(cld::AbstractCausalLoopDiagram) = collect(subpart(cld, :factor_name))
+factor_names(cld::CausalLoopDiagram) = copy(cld.factors)
 
 """
     factor_name(cld, f::Integer) -> Symbol
 
 The name of factor `f`.
 """
-function factor_name(cld::AbstractCausalLoopDiagram, f::Integer)
-    return subpart(cld, Int(f), :factor_name)
-end
+factor_name(cld::CausalLoopDiagram, f::Integer) = cld.factors[Int(f)]
 
 """
     has_factor(cld, name::Symbol) -> Bool
 
 Whether the diagram carries a factor of this name.
 """
-function has_factor(cld::AbstractCausalLoopDiagram, name::Symbol)
-    return !isempty(incident(cld, name, :factor_name))
-end
+has_factor(cld::CausalLoopDiagram, name::Symbol) = haskey(cld.factor_index, name)
 
 """
     factor_id(cld, name::Symbol) -> Int
@@ -241,10 +258,10 @@ end
 The part id of the factor called `name`. Throws [`UnknownFactorError`](@ref) if there is
 none.
 """
-function factor_id(cld::AbstractCausalLoopDiagram, name::Symbol)
-    existing = incident(cld, name, :factor_name)
-    isempty(existing) && throw(UnknownFactorError(name, factor_names(cld)))
-    return first(existing)
+function factor_id(cld::CausalLoopDiagram, name::Symbol)
+    id = get(cld.factor_index, name, 0)
+    id == 0 && throw(UnknownFactorError(name, factor_names(cld)))
+    return id
 end
 
 """
@@ -254,17 +271,23 @@ Every link in part-id order as a named tuple `(; source, target, polarity, delay
 its endpoints named. This is the form the figures and the vignette tables read.
 """
 function link_table(cld::AbstractCausalLoopDiagram)
-    return [(source=factor_name(cld, subpart(cld, l, :link_source)),
-             target=factor_name(cld, subpart(cld, l, :link_target)),
-             polarity=subpart(cld, l, :link_polarity),
-             delay=subpart(cld, l, :link_delay)) for l in parts(cld, :Link)]
+    return [(source=factor_name(cld, _link_source(cld, l)),
+             target=factor_name(cld, _link_target(cld, l)),
+             polarity=_link_polarity(cld, l),
+             delay=_link_delay(cld, l)) for l in 1:nlinks(cld)]
 end
 
 # The ids of the links from `s` to `t` (part ids of factors).
+function _links_between(cld::CausalLoopDiagram, s::Integer, t::Integer)
+    ti = Int(t)
+    return [l for l in cld.outgoing[Int(s)] if cld.link_target[l] == ti]
+end
+
 function _links_between(cld::AbstractCausalLoopDiagram, s::Integer, t::Integer)
+    si, ti = Int(s), Int(t)
     return [l
-            for l in incident(cld, Int(s), :link_source)
-            if subpart(cld, l, :link_target) == Int(t)]
+            for l in 1:nlinks(cld)
+            if _link_source(cld, l) == si && _link_target(cld, l) == ti]
 end
 
 """
@@ -293,8 +316,7 @@ answer: the diagram says the two pathways disagree and says nothing about which 
 """
 function link_polarity(cld::AbstractCausalLoopDiagram, source::Symbol, target::Symbol)
     ls = _links_between(cld, factor_id(cld, source), factor_id(cld, target))
-    return isempty(ls) ? NO_EFFECT :
-           reduce(+, (subpart(cld, l, :link_polarity) for l in ls))
+    return isempty(ls) ? NO_EFFECT : reduce(+, (_link_polarity(cld, l) for l in ls))
 end
 
 """
@@ -304,7 +326,7 @@ Whether any link from `source` to `target` crosses a delay (see [`delayed`](@ref
 """
 function link_delay(cld::AbstractCausalLoopDiagram, source::Symbol, target::Symbol)
     ls = _links_between(cld, factor_id(cld, source), factor_id(cld, target))
-    return any(l -> subpart(cld, l, :link_delay), ls)
+    return any(l -> _link_delay(cld, l), ls)
 end
 
 """
@@ -322,10 +344,10 @@ the loops of that length.
 function polarity_matrix(cld::AbstractCausalLoopDiagram)
     n = nfactors(cld)
     m = fill(NO_EFFECT, n, n)
-    for l in parts(cld, :Link)
-        s = subpart(cld, l, :link_source)
-        t = subpart(cld, l, :link_target)
-        m[s, t] += subpart(cld, l, :link_polarity)
+    for l in 1:nlinks(cld)
+        s = _link_source(cld, l)
+        t = _link_target(cld, l)
+        m[s, t] += _link_polarity(cld, l)
     end
     return m
 end
@@ -339,12 +361,17 @@ order of [`factor_names`](@ref).
 function delay_matrix(cld::AbstractCausalLoopDiagram)
     n = nfactors(cld)
     m = falses(n, n)
-    for l in parts(cld, :Link)
-        if subpart(cld, l, :link_delay)
-            m[subpart(cld, l, :link_source), subpart(cld, l, :link_target)] = true
+    for l in 1:nlinks(cld)
+        if _link_delay(cld, l)
+            m[_link_source(cld, l), _link_target(cld, l)] = true
         end
     end
     return m
+end
+
+function Base.show(io::IO, cld::AbstractCausalLoopDiagram)
+    print(io, "CausalLoopDiagram(", nfactors(cld), " factors, ", nlinks(cld), " links)")
+    return nothing
 end
 
 function Base.show(io::IO, ::MIME"text/plain", cld::AbstractCausalLoopDiagram)

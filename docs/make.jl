@@ -46,9 +46,12 @@ remote_kw = has_commit ? (; repo=Remotes.GitHub("ecorecipes", "CausalLoopDiagram
 bib = CitationBibliography(joinpath(@__DIR__, "src", "references.bib");
                            style=:authoryear)
 
+bn_ext = Base.get_extension(CausalLoopDiagrams, :CausalLoopDiagramsBayesianNetworksExt)
+doc_modules = bn_ext === nothing ? [CausalLoopDiagrams] : [CausalLoopDiagrams, bn_ext]
+
 makedocs(;
          remote_kw...,
-         modules=[CausalLoopDiagrams],
+         modules=doc_modules,
          sitename="CausalLoopDiagrams.jl",
          authors="Simon Frost",
          checkdocs=:exports,

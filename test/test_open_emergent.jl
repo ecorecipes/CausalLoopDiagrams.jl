@@ -1,21 +1,30 @@
 # Bridge 6: OpenCausalLoopDiagram, refine_variable, Baez–Chaudhuri emergent feedback
-# homology, ResilienceCore provenance, and ADR 0009 compliant Catlab weak extension.
+# homology, ResilienceCore provenance, and ADR 0009 compliance (core tests, zero Catlab /
+# ACSets / BayesianNetworks loaded).
 
 using ResilienceCore: ResilienceCore
 
 @testset "open diagrams, refinement, and emergent feedback homology" begin
-    @testset "ADR 0009 compliance: Catlab is a weakdep, never in [deps]" begin
+    @testset "ADR 0009 compliance: ACSets/Catlab/BayesianNetworks never in [deps]" begin
         proj = Base.parsed_toml(joinpath(@__DIR__, "..", "Project.toml"))
+        @test !haskey(proj["deps"], "ACSets")
         @test !haskey(proj["deps"], "Catlab")
+        @test !haskey(proj["deps"], "BayesianNetworks")
         @test haskey(proj["weakdeps"], "Catlab")
+        @test haskey(proj["weakdeps"], "BayesianNetworks")
         @test proj["extensions"]["CausalLoopDiagramsCatlabExt"] == "Catlab"
-        # Before `import Catlab` is executed below, the extension is not loaded.
+        @test proj["extensions"]["CausalLoopDiagramsBayesianNetworksExt"] ==
+              "BayesianNetworks"
+        # Before `import Catlab` is executed in Phase 3, the extension is not loaded.
         @test Base.get_extension(CausalLoopDiagrams, :CausalLoopDiagramsCatlabExt) ===
               nothing
         d = open_cld(causal_loop_diagram([(:A, :B) => POSITIVE]); inputs=[:A],
                      outputs=[:B])
         d2 = open_cld(causal_loop_diagram([(:B, :C) => NEGATIVE]); inputs=[:B],
                       outputs=[:C])
+        @test_throws ArgumentError causal_loop_schema()
+        @test_throws ArgumentError to_acset(apex(d))
+        @test_throws ArgumentError from_acset(nothing)
         @test_throws ArgumentError compose_open_catlab(d, d2)
         @test_throws ArgumentError glue_open_catlab(d, d2; along=[:B])
         @test_throws ArgumentError otimes_open_catlab(d, d2)
@@ -26,8 +35,10 @@ using ResilienceCore: ResilienceCore
         o = open_cld(cld; inputs=[:X], outputs=[:Y])
         @test o isa OpenCausalLoopDiagram
         @test apex(o) === cld
-        @test inputs(o) == [:X]
+        @test input_variables(o) == [:X]
+        @test CausalLoopDiagrams.inputs(o) == [:X]
         @test outputs(o) == [:Y]
+        @test output_variables(o) == [:Y]
         @test interface_variables(o) == [:X, :Y]
         @test o == open_cld(cld, [:X], [:Y])
         @test occursin("OpenCausalLoopDiagram", sprint(show, o))
@@ -47,7 +58,7 @@ using ResilienceCore: ResilienceCore
         b = open_cld(causal_loop_diagram([(:Y, :Z) => NEGATIVE]); inputs=[:Y],
                      outputs=[:Z])
         ab = compose_open(a, b)
-        @test inputs(ab) == [:X]
+        @test input_variables(ab) == [:X]
         @test outputs(ab) == [:Z]
         @test factor_names(apex(ab)) == [:X, :Y, :Z]
         @test nlinks(apex(ab)) == 2
@@ -60,7 +71,7 @@ using ResilienceCore: ResilienceCore
 
         # Renaming glue (`:Y => :W`) aligns differing port names
         ac = glue_open(a, c; along=[:Y => :W])
-        @test inputs(ac) == [:X]
+        @test input_variables(ac) == [:X]
         @test outputs(ac) == [:Z]
         @test factor_names(apex(ac)) == [:X, :Y, :Z]
         @test link_polarity(apex(ac), :Y, :Z) === POSITIVE
@@ -69,7 +80,7 @@ using ResilienceCore: ResilienceCore
         fb_b = open_cld(causal_loop_diagram([delayed((:Y, :X) => NEGATIVE)]); inputs=[:Y],
                         outputs=[:X])
         closed = compose_open(a, fb_b; shared=[:X, :Y])
-        @test isempty(inputs(closed))
+        @test isempty(input_variables(closed))
         @test isempty(outputs(closed))
         @test nfactors(apex(closed)) == 2
         @test nlinks(apex(closed)) == 2
@@ -81,7 +92,7 @@ using ResilienceCore: ResilienceCore
         u2 = open_cld(causal_loop_diagram([(:U, :Q) => NEGATIVE]); inputs=[:U],
                       outputs=[:Q])
         fork = glue_open(u1, u2; along=[:U])
-        @test inputs(fork) == [:U]
+        @test input_variables(fork) == [:U]
         @test outputs(fork) == [:P, :Q]
         @test nfactors(apex(fork)) == 3
         @test nlinks(apex(fork)) == 2
@@ -92,7 +103,7 @@ using ResilienceCore: ResilienceCore
         p2 = open_cld(causal_loop_diagram([(:C, :D) => NEGATIVE]); inputs=[:C],
                       outputs=[:D])
         t = otimes_open(p1, p2)
-        @test inputs(t) == [:A, :C]
+        @test input_variables(t) == [:A, :C]
         @test outputs(t) == [:B, :D]
         @test nfactors(apex(t)) == 4
         @test nlinks(apex(t)) == 2
@@ -298,79 +309,5 @@ using ResilienceCore: ResilienceCore
         led_r = ResilienceCore.derivation_ledger(rep; model_name=:predator_prey_homology)
         @test led_r.model_name === :predator_prey_homology
         @test occursin("predator_prey_homology", ResilienceCore.ledger_markdown(led_r))
-    end
-
-    @testset "CausalLoopDiagramsCatlabExt: Catlab pushout, coproduct, and homology agreement" begin
-        @eval import Catlab
-        @test Base.get_extension(CausalLoopDiagrams, :CausalLoopDiagramsCatlabExt) !==
-              nothing
-
-        # Sequential composition via Catlab pushout + Catlab.compose
-        a = open_cld(causal_loop_diagram([(:X, :Y) => POSITIVE]); inputs=[:X],
-                     outputs=[:Y])
-        b = open_cld(causal_loop_diagram([(:Y, :Z) => NEGATIVE]); inputs=[:Y],
-                     outputs=[:Z])
-        comp_cat, cocone = compose_open_catlab(a, b)
-        comp_core = compose_open(a, b)
-        @test Catlab.apex(comp_cat) == apex(comp_core)
-        @test inputs(comp_cat) == inputs(comp_core) == [:X]
-        @test outputs(comp_cat) == outputs(comp_core) == [:Z]
-        @test Catlab.compose(a, b) == comp_cat
-
-        # Verify naturality and pushout commutativity on the Catlab cocone
-        @test Catlab.CategoricalAlgebra.is_natural(cocone.span_left)
-        @test Catlab.CategoricalAlgebra.is_natural(cocone.span_right)
-        @test Catlab.CategoricalAlgebra.is_natural(cocone.left_leg)
-        @test Catlab.CategoricalAlgebra.is_natural(cocone.right_leg)
-        cat = Catlab.CategoricalAlgebra.infer_acset_cat(apex(a))
-        lhs = Catlab.CategoricalAlgebra.force(Catlab.CategoricalAlgebra.compose[cat](cocone.span_left,
-                                                                                     cocone.left_leg))
-        rhs = Catlab.CategoricalAlgebra.force(Catlab.CategoricalAlgebra.compose[cat](cocone.span_right,
-                                                                                     cocone.right_leg))
-        @test lhs == rhs
-        @test collect(lhs[:Factor]) == collect(rhs[:Factor])
-
-        # Feedback coupling via Catlab pushout (`glue_open_catlab`) and homology agreement
-        subA = open_cld(causal_loop_diagram([(:Prey, :Predator) => POSITIVE]);
-                        inputs=[:Prey], outputs=[:Predator])
-        subB = open_cld(causal_loop_diagram([delayed((:Predator, :Prey) => NEGATIVE)]);
-                        inputs=[:Predator], outputs=[:Prey])
-        fb_cat, fb_cocone = glue_open_catlab(subA, subB; along=[:Prey, :Predator])
-        fb_core = compose_open(subA, subB; shared=[:Prey, :Predator])
-        @test nfactors(apex(fb_cat)) == nfactors(apex(fb_core)) == 2
-        @test nlinks(apex(fb_cat)) == nlinks(apex(fb_core)) == 2
-        @test nfactors(fb_cocone.interface) == 2
-        @test nlinks(fb_cocone.interface) == 0
-        rep_cat = emergent_feedback_homology(fb_cat, subA, subB)
-        rep_core = emergent_feedback_homology(fb_core, subA, subB)
-        @test rep_cat.emergent_betti1 == rep_core.emergent_betti1 == 1
-        @test rep_cat.betti1_composite == rep_core.betti1_composite == 1
-        @test length(rep_cat.balancing_emergent) == 1
-        @test only(rep_cat.emergent_loops).factors == only(rep_core.emergent_loops).factors
-
-        # Renaming glue via Catlab pushout
-        c = open_cld(causal_loop_diagram([(:W, :Z) => POSITIVE]); inputs=[:W],
-                     outputs=[:Z])
-        ren_cat, ren_cocone = glue_open_catlab(a, c; along=[:Y => :W])
-        ren_core = glue_open(a, c; along=[:Y => :W])
-        @test factor_names(apex(ren_cat)) == factor_names(apex(ren_core))
-        @test polarity_matrix(apex(ren_cat)) == polarity_matrix(apex(ren_core))
-        @test Catlab.CategoricalAlgebra.is_natural(ren_cocone.left_leg)
-        @test Catlab.CategoricalAlgebra.is_natural(ren_cocone.right_leg)
-
-        # Coproduct via Catlab.otimes and otimes_open_catlab
-        p1 = open_cld(causal_loop_diagram([(:A, :B) => POSITIVE]); inputs=[:A],
-                      outputs=[:B])
-        p2 = open_cld(causal_loop_diagram([(:C, :D) => NEGATIVE]); inputs=[:C],
-                      outputs=[:D])
-        t_cat, t_cocone = otimes_open_catlab(p1, p2)
-        t_core = otimes_open(p1, p2)
-        @test Catlab.otimes(p1, p2) == t_cat
-        @test factor_names(apex(t_cat)) == factor_names(apex(t_core))
-        @test polarity_matrix(apex(t_cat)) == polarity_matrix(apex(t_core))
-        @test inputs(t_cat) == [:A, :C]
-        @test outputs(t_cat) == [:B, :D]
-        @test Catlab.CategoricalAlgebra.is_natural(t_cocone.left_leg)
-        @test Catlab.CategoricalAlgebra.is_natural(t_cocone.right_leg)
     end
 end

@@ -69,13 +69,5 @@ end
 
     @testset "invalid arguments and keywords stay outside the root" begin
         @test_throws ArgumentError Polarity(7)
-        @test_throws ArgumentError causal_loop_diagram(reference_habitat_model();
-                                                       mode=:sideways)
-    end
-
-    @testset "another package's errors pass through unchanged" begin
-        # An unbound mechanism is BayesianNetworks' business, not this package's.
-        bn = bayesnet(:A => [:low, :high], :B => [:low, :high]; mechanisms=[:B => :A])
-        @test_throws BayesianNetworks.BayesNetError causal_loop_diagram(BayesModel(bn))
     end
 end

@@ -98,8 +98,7 @@ parent levels is compared. Prints as `?`.
 This is the top element of the six-element sign poset, the value a genuine interaction
 takes, and the honest label for a link out of a variable whose states carry no order at
 all (a treatment with several incomparable options, say);
-[`causal_loop_diagram`](@ref causal_loop_diagram(::BayesModel)) takes an `unordered`
-keyword that marks such variables.
+`causal_loop_diagram(::BayesModel)` takes an `unordered` keyword that marks such variables.
 """
 const INDETERMINATE = Polarity(3)
 
@@ -365,7 +364,7 @@ subset order). On two-state kernels every non-constant kernel is strictly monoto
 single step, so `POSITIVE` and `NEGATIVE` multiply strictly there. The direction depends on
 the order the states were *declared* in; a variable whose states run from best to worst
 reads backwards, which is what the `reversed` keyword of
-[`causal_loop_diagram`](@ref causal_loop_diagram(::BayesModel)) is for.
+`causal_loop_diagram(::BayesModel)` is for.
 
 Both state orders matter, so a kernel over unordered states has no meaningful polarity;
 nothing here can detect that, and it is the caller's business to say so.

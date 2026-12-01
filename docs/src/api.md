@@ -33,9 +33,7 @@ polarity(::FiniteKernel, ::Integer)
 ## Diagrams
 
 ```@docs
-SchCausalLoop
 AbstractCausalLoopDiagram
-CausalLoopDiagramUntyped
 CausalLoopDiagram
 LinkSpec
 link
@@ -78,7 +76,11 @@ delayed_loops
 instantaneous_loops
 ```
 
-## From a Bayesian network
+## From a Bayesian network (`CausalLoopDiagramsBayesianNetworksExt`)
+
+When `BayesianNetworks` is loaded, `CausalLoopDiagramsBayesianNetworksExt` extends
+`causal_loop_diagram` to extract signed diagrams directly from static `BayesModel`s and
+dynamic `DynamicBayesModel`s.
 
 ```@docs
 causal_loop_diagram(::BayesModel)
@@ -107,12 +109,17 @@ independent feedback cycles acquired by composition via the Mayer–Vietoris exa
 OpenCausalLoopDiagram
 open_cld
 apex
+input_variables
 inputs(::OpenCausalLoopDiagram)
 outputs
+output_variables
 interface_variables
 compose_open
 glue_open
 otimes_open
+causal_loop_schema
+to_acset
+from_acset
 compose_open_catlab
 glue_open_catlab
 otimes_open_catlab
@@ -159,6 +166,7 @@ MotifCount
 ## Drawing
 
 ```@docs
+to_dot
 to_graphviz(::AbstractCausalLoopDiagram)
 ```
 

@@ -7,13 +7,18 @@ using ResilienceCore: ResilienceCore
         proj = Base.parsed_toml(joinpath(@__DIR__, "..", "Project.toml"))
         @test haskey(proj["deps"], "EcologicalInterfaces")
         @test haskey(proj["sources"], "EcologicalInterfaces")
+        @test !haskey(proj["deps"], "ACSets")
+        @test !haskey(proj["deps"], "BayesianNetworks")
         @test !haskey(proj["deps"], "DecisionAnalysis")
         @test !haskey(proj["deps"], "Catlab")
+        @test haskey(proj["weakdeps"], "BayesianNetworks")
         @test haskey(proj["weakdeps"], "DecisionAnalysis")
         @test haskey(proj["weakdeps"], "Catlab")
+        @test proj["extensions"]["CausalLoopDiagramsBayesianNetworksExt"] ==
+              "BayesianNetworks"
         @test proj["extensions"]["CausalLoopDiagramsDecisionAnalysisExt"] ==
               "DecisionAnalysis"
-        # R5: weakdep-only packages must never appear in root [sources]
+        # R5: weakdep-only packages (not in [extras]) must never appear in root [sources]
         @test !haskey(proj["sources"], "DecisionAnalysis")
         @test !haskey(proj["sources"], "Catlab")
         @test !haskey(proj["extras"], "DecisionAnalysis")
@@ -32,7 +37,7 @@ using ResilienceCore: ResilienceCore
 
     @testset "zero export clashes across core ecosystem dependencies" begin
         cld_names = Set(names(CausalLoopDiagrams))
-        for mod in (EcologicalInterfaces, ResilienceCore, BayesianNetworks, FiniteKernels)
+        for mod in (EcologicalInterfaces, ResilienceCore, FiniteKernels)
             shared = intersect(cld_names, Set(names(mod)))
             for s in shared
                 @test getfield(CausalLoopDiagrams, s) === getfield(mod, s)

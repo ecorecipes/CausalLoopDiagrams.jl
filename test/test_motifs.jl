@@ -289,21 +289,4 @@ end
         cld = causal_loop_diagram([(:X, :Y) => POSITIVE])
         @test_throws ArgumentError motif_census([cld]; size=0)
     end
-
-    @testset "a motif of a network read off its tables" begin
-        m = reference_habitat_model()
-        cld = causal_loop_diagram(m)
-        # This network is a tree narrowing to a chain: every factor has at most one child,
-        # so it holds no confounder at all. What it holds is two colliders -- SoilMoisture
-        # under Climate and Irrigation, Vegetation under SoilMoisture and GrazingPressure
-        # -- each found once per ordering of its two parents.
-        @test !has_motif(motif(:common_cause), cld)
-        @test count_occurrences(motif(:common_effect), cld) == 4
-        @test Set(occ[:C] for occ in occurrences(motif(:common_effect), cld)) ==
-              Set([:SoilMoisture, :Vegetation])
-        # Nothing read off an acyclic network can contain a loop of any size.
-        @test isempty(occurrences(motif(:predator_prey), cld))
-        @test isempty(occurrences(motif(:self_reinforcing), cld))
-        @test isempty(motif_census([cld]; size=1))
-    end
 end

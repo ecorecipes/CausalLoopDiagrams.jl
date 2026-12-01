@@ -103,9 +103,8 @@ end
 function ResilienceCore.derivation_events(cld::AbstractCausalLoopDiagram)
     fs = factor_names(cld)
     n_links = nlinks(cld)
-    n_delayed = count(l -> subpart(cld, l, :link_delay), parts(cld, :Link))
-    n_indet = count(l -> subpart(cld, l, :link_polarity) == INDETERMINATE,
-                    parts(cld, :Link))
+    n_delayed = count(l -> _link_delay(cld, l), 1:n_links)
+    n_indet = count(l -> _link_polarity(cld, l) == INDETERMINATE, 1:n_links)
     witness = Dict{Symbol,Any}(:nfactors => length(fs), :nlinks => n_links,
                                :ndelayed => n_delayed, :nindeterminate => n_indet,
                                :factors => fs)

@@ -19,11 +19,11 @@ All factor names in `inputs` and `outputs` must exist in `apex` (otherwise
 (`ArgumentError`). Output names may repeat (implicit fan-out).
 
 Build one with [`open_cld`](@ref); inspect with [`apex`](@ref),
-[`inputs`](@ref inputs(::OpenCausalLoopDiagram)), [`outputs`](@ref) and
-[`interface_variables`](@ref); combine with [`compose_open`](@ref), [`glue_open`](@ref),
-[`otimes_open`](@ref) (or their Catlab ACSet colimit counterparts
-[`compose_open_catlab`](@ref), [`glue_open_catlab`](@ref), [`otimes_open_catlab`](@ref)
-when `Catlab` is loaded).
+[`input_variables`](@ref), [`outputs`](@ref) ([`output_variables`](@ref)) and
+[`interface_variables`](@ref) (and `BayesianNetworks.inputs` when `BayesianNetworks` is
+loaded); combine with [`compose_open`](@ref), [`glue_open`](@ref), [`otimes_open`](@ref)
+(or their Catlab ACSet colimit counterparts [`compose_open_catlab`](@ref),
+[`glue_open_catlab`](@ref), [`otimes_open_catlab`](@ref) when `Catlab` is loaded).
 """
 struct OpenCausalLoopDiagram
     apex::CausalLoopDiagram
@@ -98,11 +98,16 @@ The underlying [`CausalLoopDiagram`](@ref) of an open diagram.
 apex(o::OpenCausalLoopDiagram) = o.apex
 
 """
-    inputs(o::OpenCausalLoopDiagram) -> Vector{Symbol}
+    input_variables(o::OpenCausalLoopDiagram) -> Vector{Symbol}
 
-The ordered input interface variables of `o`. Extends `BayesianNetworks.inputs`.
+The ordered input interface variables of `o`. When `BayesianNetworks` is loaded,
+`BayesianNetworks.inputs(o)` returns the same vector.
 """
-BayesianNetworks.inputs(o::OpenCausalLoopDiagram) = copy(o.inputs)
+input_variables(o::OpenCausalLoopDiagram) = copy(o.inputs)
+
+# Unexported core helper so `CausalLoopDiagrams.inputs(o)` always works without causing an
+# export clash with `BayesianNetworks.inputs`.
+inputs(o::OpenCausalLoopDiagram) = copy(o.inputs)
 
 """
     outputs(o::OpenCausalLoopDiagram) -> Vector{Symbol}
@@ -110,6 +115,13 @@ BayesianNetworks.inputs(o::OpenCausalLoopDiagram) = copy(o.inputs)
 The ordered output interface variables of `o`.
 """
 outputs(o::OpenCausalLoopDiagram) = copy(o.outputs)
+
+"""
+    output_variables(o::OpenCausalLoopDiagram) -> Vector{Symbol}
+
+Alias for [`outputs`](@ref)`(o)`: the ordered output interface variables of `o`.
+"""
+output_variables(o::OpenCausalLoopDiagram) = copy(o.outputs)
 
 """
     interface_variables(o::OpenCausalLoopDiagram) -> Vector{Symbol}
@@ -302,12 +314,55 @@ function _require_catlab_ext(fn::Symbol)
 end
 
 """
+    causal_loop_schema()
+
+Return the `ACSets.BasicSchema` (`SchCausalLoop`) for causal loop diagrams: objects
+`Factor` and `Link`, homs `link_source: Link -> Factor` and `link_target: Link -> Factor`,
+attribute types `Label`, `Sign`, and `Flag`, and attributes `factor_name`, `link_polarity`,
+and `link_delay`.
+
+Requires `Catlab` to be loaded (triggers the `CausalLoopDiagramsCatlabExt` weak extension).
+"""
+function causal_loop_schema()
+    ext = _require_catlab_ext(:causal_loop_schema)
+    return ext._sch_causal_loop()
+end
+
+"""
+    to_acset(cld::AbstractCausalLoopDiagram)
+
+Convert a pure-Julia [`CausalLoopDiagram`](@ref) into a `Catlab`/`ACSets` attributed C-set
+over `SchCausalLoop`, preserving factor order, link order (including parallel links and
+self-links), polarities, and delay flags.
+
+Requires `Catlab` to be loaded (triggers the `CausalLoopDiagramsCatlabExt` weak extension).
+"""
+function to_acset(cld::AbstractCausalLoopDiagram)
+    ext = _require_catlab_ext(:to_acset)
+    return ext._to_acset(cld)
+end
+
+"""
+    from_acset(ac) -> CausalLoopDiagram
+
+Convert a `SchCausalLoop` ACSet (produced by [`to_acset`](@ref) or a Catlab colimit) back
+into a pure-Julia [`CausalLoopDiagram`](@ref), preserving factor order, link order,
+polarities, and delay flags.
+
+Requires `Catlab` to be loaded (triggers the `CausalLoopDiagramsCatlabExt` weak extension).
+"""
+function from_acset(ac)
+    ext = _require_catlab_ext(:from_acset)
+    return ext._from_acset(ac)
+end
+
+"""
     compose_open_catlab(a::OpenCausalLoopDiagram, b::OpenCausalLoopDiagram;
                         shared = nothing) -> (composite, cocone)
 
 Compose two open causal loop diagrams via a genuine Catlab ACSet pushout
-(`Catlab.CategoricalAlgebra.pushout` on [`SchCausalLoop`](@ref)). Requires `Catlab` to be
-loaded (triggers the `CausalLoopDiagramsCatlabExt` weak extension).
+(`Catlab.CategoricalAlgebra.pushout` on `SchCausalLoop`; see [`causal_loop_schema`](@ref)).
+Requires `Catlab` to be loaded (triggers the `CausalLoopDiagramsCatlabExt` weak extension).
 
 Returns `(composite::OpenCausalLoopDiagram, cocone)`, where `cocone` is a named tuple
 `(; colimit, interface, span_left, span_right, left_leg, right_leg)` exposing the Catlab
@@ -336,8 +391,9 @@ end
                        b::OpenCausalLoopDiagram) -> (composite, cocone)
 
 Tensor two open causal loop diagrams via a genuine Catlab ACSet coproduct
-(`Catlab.CategoricalAlgebra.coproduct` on [`SchCausalLoop`](@ref)). Requires `Catlab` to
-be loaded (`CausalLoopDiagramsCatlabExt`).
+(`Catlab.CategoricalAlgebra.coproduct` on `SchCausalLoop`; see
+[`causal_loop_schema`](@ref)). Requires `Catlab` to be loaded
+(`CausalLoopDiagramsCatlabExt`).
 
 Returns `(composite::OpenCausalLoopDiagram, cocone)`, where `cocone` is a named tuple
 `(; colimit, left_leg, right_leg)`.
@@ -458,9 +514,9 @@ function _weak_components(cld::AbstractCausalLoopDiagram)
     n = nfactors(cld)
     n == 0 && return 0
     adj = [Int[] for _ in 1:n]
-    for l in parts(cld, :Link)
-        u = subpart(cld, l, :link_source)
-        v = subpart(cld, l, :link_target)
+    for l in 1:nlinks(cld)
+        u = _link_source(cld, l)
+        v = _link_target(cld, l)
         u == v && continue
         push!(adj[u], v)
         push!(adj[v], u)
@@ -560,8 +616,8 @@ function _fundamental_cycle_rows(c::AbstractCausalLoopDiagram, emap::Vector{Int}
     # u -> v and -1 if link runs v -> u.
     adj = [Tuple{Int,Int,Int}[] for _ in 1:n]
     for l in 1:m
-        u = subpart(c, l, :link_source)
-        v = subpart(c, l, :link_target)
+        u = _link_source(c, l)
+        v = _link_target(c, l)
         u == v && continue
         push!(adj[u], (v, l, 1))
         push!(adj[v], (u, l, -1))
@@ -596,8 +652,8 @@ function _fundamental_cycle_rows(c::AbstractCausalLoopDiagram, emap::Vector{Int}
     end
     for l in 1:m
         in_tree[l] && continue
-        u = subpart(c, l, :link_source)
-        w = subpart(c, l, :link_target)
+        u = _link_source(c, l)
+        w = _link_target(c, l)
         vec = zeros(Rational{BigInt}, ncols)
         vec[emap[l]] += 1
         x, y = w, u

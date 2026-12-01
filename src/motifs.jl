@@ -30,8 +30,8 @@
 function _adjacency(cld::AbstractCausalLoopDiagram)
     n = nfactors(cld)
     present = falses(n, n)
-    for l in parts(cld, :Link)
-        present[subpart(cld, l, :link_source), subpart(cld, l, :link_target)] = true
+    for l in 1:nlinks(cld)
+        present[_link_source(cld, l), _link_target(cld, l)] = true
     end
     return present, polarity_matrix(cld), delay_matrix(cld)
 end
@@ -249,12 +249,12 @@ end
 # `sigma[v]`. Comparing these lexicographically is what picks the canonical labelling.
 function _signature(cld::AbstractCausalLoopDiagram, sigma::Vector{Int}, with_delay::Bool)
     rows = Tuple{Int,Int,UInt8,Bool}[]
-    for l in parts(cld, :Link)
+    for l in 1:nlinks(cld)
         push!(rows,
-              (sigma[subpart(cld, l, :link_source)],
-               sigma[subpart(cld, l, :link_target)],
-               subpart(cld, l, :link_polarity).code,
-               with_delay && subpart(cld, l, :link_delay)))
+              (sigma[_link_source(cld, l)],
+               sigma[_link_target(cld, l)],
+               _link_polarity(cld, l).code,
+               with_delay && _link_delay(cld, l)))
     end
     sort!(rows)
     return rows
@@ -485,12 +485,12 @@ function _induced_subdiagram(cld::AbstractCausalLoopDiagram, idx::Vector{Int})
         add_factor!(out, names[i])
     end
     keep = Set(idx)
-    for l in parts(cld, :Link)
-        s = subpart(cld, l, :link_source)
-        t = subpart(cld, l, :link_target)
+    for l in 1:nlinks(cld)
+        s = _link_source(cld, l)
+        t = _link_target(cld, l)
         if s in keep && t in keep
-            add_link!(out, names[s], names[t], subpart(cld, l, :link_polarity);
-                      delay=subpart(cld, l, :link_delay))
+            add_link!(out, names[s], names[t], _link_polarity(cld, l);
+                      delay=_link_delay(cld, l))
         end
     end
     return out

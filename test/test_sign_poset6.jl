@@ -194,7 +194,7 @@ using ResilienceCore: ResilienceCore
         @test occursin("weakly reinforcing", sprint(show, lp))
         @test loop_summary(cld_weak_pos).weak_reinforcing == 1
 
-        dot = sprint(show, MIME"text/plain"(), to_graphviz(cld))
+        dot = to_dot(cld)
         @test occursin("mediumseagreen", dot)
         @test occursin("0+", dot)
 

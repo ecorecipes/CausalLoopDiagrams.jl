@@ -148,10 +148,9 @@ function loops(cld::AbstractCausalLoopDiagram; max_loops::Integer=1_000)
     # mask a live instantaneous loop, and a parallel `NO_EFFECT` instantaneous link must
     # not mask a live delayed step.
     has_live_instant = falses(n, n)
-    for l in parts(cld, :Link)
-        if !subpart(cld, l, :link_delay) && subpart(cld, l, :link_polarity) != NO_EFFECT
-            has_live_instant[subpart(cld, l, :link_source),
-            subpart(cld, l, :link_target)] = true
+    for l in 1:nlinks(cld)
+        if !_link_delay(cld, l) && _link_polarity(cld, l) != NO_EFFECT
+            has_live_instant[_link_source(cld, l), _link_target(cld, l)] = true
         end
     end
     step_delayed = delays .& .!has_live_instant
