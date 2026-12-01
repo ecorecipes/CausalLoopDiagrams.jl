@@ -25,6 +25,8 @@ goal is a table lookup, so `decide` closes it. Mathlib-free, as the rest of this
 (ADR 0026).
 -/
 
+set_option autoImplicit false
+
 namespace CausalLoopDiagrams.Polarity
 
 /-- Reflexivity: every polarity admits the signs it admits. -/

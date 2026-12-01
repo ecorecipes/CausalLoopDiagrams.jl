@@ -103,6 +103,22 @@ They part company exactly where the network is confounded. A causal loop diagram
 drawn from observed co-movement carries the second while claiming the first, so the
 disagreement list is a soundness check on a diagram someone else drew.
 
+## Qualitative press-perturbation decisions
+
+A diagram read as a signed Jacobian predicts equilibrium shifts under sustained press
+perturbations and structural link changes. [`CLDDecisionProblem`](@ref) pairs a
+[`CausalLoopDiagram`](@ref) with conserved or managed targets and implements the
+`EcologicalInterfaces` simulation verbs (`with_parameters`, `apply_action`, `simulate`,
+`outcome`) with common random numbers aligned across competing actions
+([`PressAction`](@ref), [`LinkIntervention`](@ref), [`ResolveEdgeUncertainty`](@ref),
+[`CompositeCLDAction`](@ref), and `no_intervention`).
+
+When `DecisionAnalysis` is loaded, the `CausalLoopDiagramsDecisionAnalysisExt` weak
+extension provides [`cld_utility`](@ref), [`cld_decision_problem`](@ref),
+[`edge_sign_study`](@ref), and [`edge_sign_experiment`](@ref) to compute expected utility,
+minimax regret, EVPI, and EVSI for empirical studies that resolve [`INDETERMINATE`](@ref)
+or uncertain causal links.
+
 ## Contents
 
 ```@contents

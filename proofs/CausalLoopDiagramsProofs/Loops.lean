@@ -18,6 +18,8 @@ matter.
 nothing moves is not a live loop, which is `zero` being absorbing, propagated along a list.
 -/
 
+set_option autoImplicit false
+
 namespace CausalLoopDiagrams.Polarity
 
 /-- The polarity of a path, as the product of its links' polarities in order. The empty

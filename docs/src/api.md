@@ -183,3 +183,30 @@ SignPattern(::AbstractCausalLoopDiagram)
 quasi_sign_stability(::AbstractCausalLoopDiagram)
 press_sign_determinacy(::AbstractCausalLoopDiagram)
 ```
+
+## Qualitative press-perturbation decisions and DecisionAnalysis extension
+
+Qualitative management actions (`<: EcologicalInterfaces.AbstractEcologicalAction`), the
+[`CLDDecisionProblem`](@ref) scenario wrapper, QPress-style common-random-numbers
+simulation through `EcologicalInterfaces` verbs (`with_parameters`, `apply_action`,
+`simulate`, `outcome`), and weak-dependency helpers connecting to `DecisionAnalysis`
+(`CausalLoopDiagramsDecisionAnalysisExt`) for expected utility, minimax regret, EVPI, and
+EVSI on uncertain or [`INDETERMINATE`](@ref) causal links.
+
+```@docs
+PressAction
+LinkIntervention
+ResolveEdgeUncertainty
+CompositeCLDAction
+indeterminate_edges
+CLDDecisionProblem
+CLDSimulation
+with_parameters(::CLDDecisionProblem, ::NamedTuple)
+apply_action(::CLDDecisionProblem, ::PressAction)
+simulate(::CLDDecisionProblem)
+outcome(::CLDSimulation)
+cld_utility
+cld_decision_problem
+edge_sign_study
+edge_sign_experiment
+```

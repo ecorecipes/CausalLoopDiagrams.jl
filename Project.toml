@@ -6,27 +6,36 @@ authors = ["Simon Frost"]
 [deps]
 ACSets = "227ef7b5-1206-438b-ac65-934d6da304b8"
 BayesianNetworks = "47d2e50c-3d9a-425e-96fd-023c794d3c65"
+EcologicalInterfaces = "8e6d5b20-9a4f-4c72-b61e-3f2d7c8a9104"
 FiniteKernels = "2ee73795-50db-4096-9573-22982ed4949b"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 OrderedCollections = "bac558e1-5e72-5ebc-8fee-abe8a469f55d"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 ResilienceCore = "e31f93f6-99b1-4a70-b0c5-c402beffe4e1"
 
 [weakdeps]
 Catlab = "134e5e36-593f-5add-ad60-77f754baafbe"
+DecisionAnalysis = "6a9d793e-d09c-4461-8cb4-55c12d181024"
 
 [sources]
 BayesianNetworks = {url = "https://github.com/ecorecipes/BayesianNetworks.jl"}
+EcologicalInterfaces = {url = "https://github.com/ecorecipes/EcologicalInterfaces.jl"}
 FiniteKernels = {url = "https://github.com/ecorecipes/FiniteKernels.jl"}
 ResilienceCore = {url = "https://github.com/ecorecipes/ResilienceCore.jl"}
 
 [extensions]
 CausalLoopDiagramsCatlabExt = "Catlab"
+CausalLoopDiagramsDecisionAnalysisExt = "DecisionAnalysis"
 
 [compat]
 ACSets = "0.2.29"
+Aqua = "0.8"
 BayesianNetworks = "0.1"
 Catlab = "0.17.6"
+DecisionAnalysis = "0.1"
+EcologicalInterfaces = "0.1"
 FiniteKernels = "0.1"
+LinearAlgebra = "1"
 OrderedCollections = "1, 2"
 Random = "1"
 ResilienceCore = "0.1"
@@ -34,8 +43,9 @@ Test = "1"
 julia = "1.13"
 
 [extras]
+Aqua = "4c88cf16-eb10-579e-8560-4a9242c79595"
 Catlab = "134e5e36-593f-5add-ad60-77f754baafbe"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["Test", "Catlab"]
+test = ["Aqua", "Catlab", "Test"]

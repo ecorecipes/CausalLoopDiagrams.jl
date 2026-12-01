@@ -17,11 +17,12 @@ ecosystem pays, and it is recorded here rather than left to be discovered.
 open CausalLoopDiagrams.Theory
 
 -- The stochastic order, and the analytic step: summation by parts.
-#print axioms sum_mul_le_of_dominates
-#print axioms sum_mul_le_of_dominates_antitone
+#print axioms dominates_refl
+#print axioms dominates_trans
 #print axioms sum_range_add_tail
 #print axioms tail_sub
-#print axioms dominates_trans
+#print axioms sum_mul_le_of_dominates
+#print axioms sum_mul_le_of_dominates_antitone
 
 -- Kernels and their composition.
 #print axioms tail_comp

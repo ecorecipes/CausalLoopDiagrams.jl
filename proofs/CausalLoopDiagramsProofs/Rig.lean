@@ -18,6 +18,8 @@ push-forward of edge labels along a map of graphs has to combine the labels of l
 become parallel, and combining them is `add`.
 -/
 
+set_option autoImplicit false
+
 namespace CausalLoopDiagrams.Polarity
 
 theorem mul_comm (a b : Polarity) : mul a b = mul b a := by

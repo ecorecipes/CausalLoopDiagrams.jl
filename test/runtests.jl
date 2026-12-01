@@ -14,6 +14,8 @@ using FiniteKernels
     include("test_open_emergent.jl")
     include("test_graphics.jl")
     include("test_resilience.jl")
+    include("test_decision.jl")
     include("test_errors.jl")
     include("test_docstrings.jl")
+    include("test_aqua.jl")
 end

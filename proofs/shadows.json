@@ -1,0 +1,55 @@
+{
+  "schema": "shadowbench-sa-pass/1",
+  "reference": "https://arxiv.org/html/2608.29270v1",
+  "library": "CausalLoopDiagramsProofs",
+  "claims": [
+    {
+      "id": "cld.polarity-rig",
+      "module": "PolarityRig",
+      "shadows": 4,
+      "informal_claim": "The four-element Polarity type forms a commutative idempotent rig under path composition and parallel addition with absorbing noEffect, cancelling opposite signs into indeterminate, and involution negation."
+    },
+    {
+      "id": "cld.polarity-order",
+      "module": "PolarityOrder",
+      "shadows": 3,
+      "informal_claim": "Polarity.subset is a non-total partial order with greatest element indeterminate, incomparable positive and negative atoms, and monotone rig operations."
+    },
+    {
+      "id": "cld.path-loop-polarity",
+      "module": "PathAndLoopPolarity",
+      "shadows": 3,
+      "informal_claim": "Path polarity is functorial under concatenation, invariant under cyclic loop rotation, annihilated by any noEffect edge, and preserved on all-positive paths."
+    },
+    {
+      "id": "cld.sign6-order-join",
+      "module": "SignPoset6OrderAndJoin",
+      "shadows": 4,
+      "informal_claim": "The six-element weak/strict sign poset Sign6 is a partial order with top ambig, faithfully concretised into Fin 3 and Int, forming a sound join-semilattice with closure operator weaken."
+    },
+    {
+      "id": "cld.sign6-rig-soundness",
+      "module": "SignPoset6RigAndSoundness",
+      "shadows": 4,
+      "informal_claim": "Sign6 is a monotone commutative idempotent rig distributing multiplication over join, sound with respect to integer arithmetic, and receiving an order-preserving rig embedding from Polarity."
+    },
+    {
+      "id": "cld.sign6-lax-functoriality",
+      "module": "SignPoset6LaxFunctoriality",
+      "shadows": 4,
+      "informal_claim": "Sign6 path composition is functorial on single paths, strictly lax under join-aggregation of correlated families and for weak sign readings of Fin n maps (with explicit weak, ambiguous, and 3-state strict witnesses), and strictly functorial on 2-state maps."
+    },
+    {
+      "id": "cld.stochastic-dominance",
+      "module": "StochasticDominance",
+      "shadows": 3,
+      "informal_claim": "First-order upper-tail stochastic dominance is a preorder whose higher distributions yield larger expectations for all monotone observables and smaller expectations for all antitone observables."
+    },
+    {
+      "id": "cld.kernel-composition",
+      "module": "MonotoneKernelComposition",
+      "shadows": 4,
+      "informal_claim": "Markov kernels are closed under composition with composite tails given by expectation of tails; constant kernels absorb composition on both sides; and stochastically monotone kernels compose according to the Polarity multiplication table."
+    }
+  ]
+}

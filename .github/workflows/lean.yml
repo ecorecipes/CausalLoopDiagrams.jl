@@ -7,10 +7,14 @@ name: Lean
 on:
   push:
     branches: [main]
-    paths: ['proofs/**']
+    paths: ['proofs/**', '.github/workflows/lean.yml']
   pull_request:
-    paths: ['proofs/**']
+    paths: ['proofs/**', '.github/workflows/lean.yml']
   workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -41,9 +45,9 @@ jobs:
       - name: Build the Theory library, the one that reaches Mathlib
         working-directory: proofs
         run: lake build --wfail Theory
-      - name: Axiom audit, the Mathlib-free core
+      - name: Fail-closed axiom audit (core and Theory)
         working-directory: proofs
-        run: lake env lean Audit.lean
-      - name: Axiom audit, the composition theorem
+        run: make audit
+      - name: SA-PASS semantic alignment shadows
         working-directory: proofs
-        run: lake env lean AuditTheory.lean
+        run: make shadows

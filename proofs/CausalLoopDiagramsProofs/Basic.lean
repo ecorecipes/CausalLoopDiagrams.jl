@@ -12,6 +12,8 @@ written out in full, sixteen cases each, in the same order as the Julia matrices
 the two can be compared line by line.
 -/
 
+set_option autoImplicit false
+
 namespace CausalLoopDiagrams
 
 /-- A polarity: the label on a link of a causal loop diagram. -/

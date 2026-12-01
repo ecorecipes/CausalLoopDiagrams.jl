@@ -63,6 +63,12 @@ using ACSets: BasicSchema, @abstract_acset_type, @acset_type, nparts, parts, sub
 
 using OrderedCollections: OrderedDict
 
+using LinearAlgebra: eigvals, issuccess, lu
+
+using EcologicalInterfaces: EcologicalInterfaces, AbstractEcologicalAction, AbstractUtility,
+                            NoIntervention, apply_action, no_intervention, outcome,
+                            simulate, with_parameters
+
 using FiniteKernels: FiniteKernel, FiniteAxis, FiniteSpace, cpt, axis_names, DEFAULT_ATOL
 
 using BayesianNetworks: BayesianNetworks, BayesModel, DynamicBayesModel, Graphviz, syntax,
@@ -105,6 +111,12 @@ export MotifOccurrence, host_factors, motif_factors, occurrences, count_occurren
 export to_graphviz
 # Qualitative stability, through ResilienceCore (re-exported: ResilienceCore owns them)
 export SignPattern, quasi_sign_stability, press_sign_determinacy
+# Qualitative press-perturbation management actions, scenarios, and EcologicalInterfaces verbs
+export AbstractEcologicalAction, NoIntervention, no_intervention, with_parameters,
+       apply_action, simulate, outcome
+export PressAction, LinkIntervention, ResolveEdgeUncertainty, CompositeCLDAction,
+       CLDDecisionProblem, CLDSimulation, indeterminate_edges, cld_utility,
+       cld_decision_problem, edge_sign_study, edge_sign_experiment
 # Exceptions (ADR 0013): the root and the four concrete types under it
 export CausalLoopDiagramsError, UnknownFactorError, NotALoopError, TooManyLoopsError,
        TooManyOccurrencesError
@@ -119,5 +131,6 @@ include("motifs.jl")
 include("open.jl")
 include("graphics.jl")
 include("resilience.jl")
+include("decision.jl")
 
 end # module

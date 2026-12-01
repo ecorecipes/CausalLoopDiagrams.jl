@@ -1,0 +1,20 @@
+[deps]
+BayesianNetworks = "47d2e50c-3d9a-425e-96fd-023c794d3c65"
+CausalLoopDiagrams = "a1d5c0e2-9b47-4e3a-8f61-3c2d6b8e7f10"
+DecisionAnalysis = "6a9d793e-d09c-4461-8cb4-55c12d181024"
+EcologicalInterfaces = "8e6d5b20-9a4f-4c72-b61e-3f2d7c8a9104"
+FiniteKernels = "2ee73795-50db-4096-9573-22982ed4949b"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+ResilienceCore = "e31f93f6-99b1-4a70-b0c5-c402beffe4e1"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[sources]
+BayesianNetworks = {rev = "main", url = "https://github.com/ecorecipes/BayesianNetworks.jl"}
+CausalLoopDiagrams = {path = "../.."}
+DecisionAnalysis = {rev = "main", url = "https://github.com/ecorecipes/DecisionAnalysis.jl"}
+EcologicalInterfaces = {rev = "main", url = "https://github.com/ecorecipes/EcologicalInterfaces.jl"}
+FiniteKernels = {rev = "main", url = "https://github.com/ecorecipes/FiniteKernels.jl"}
+ResilienceCore = {rev = "main", url = "https://github.com/ecorecipes/ResilienceCore.jl"}
+
+[compat]
+julia = "1.13"

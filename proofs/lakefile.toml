@@ -32,3 +32,9 @@ name = "CausalLoopDiagramsProofs"
 name = "Theory"
 srcDir = "."
 globs = ["CausalLoopDiagramsProofs.Theory.*"]
+
+# ShadowBench SA-PASS semantic-alignment shadow modules (`make shadows`).
+[[lean_lib]]
+name = "Shadows"
+srcDir = "."
+globs = ["CausalLoopDiagramsProofs.Shadows.+"]
