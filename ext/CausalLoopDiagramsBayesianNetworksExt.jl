@@ -9,15 +9,17 @@
 module CausalLoopDiagramsBayesianNetworksExt
 
 using BayesianNetworks: BayesianNetworks, BayesModel, DynamicBayesModel, FiniteKernel,
-                        Graphviz, syntax, variables, variable_name, mechanisms, target,
-                        kernel, conditional, transition_network
+    Graphviz, syntax, variables, variable_name, mechanisms, target,
+    kernel, conditional, transition_network
 using CausalLoopDiagrams
 using CausalLoopDiagrams: DEFAULT_ATOL, _prepare_dot_data
 
 # Apply the caller's declarations about state order to a polarity read off a table.
 # `NO_EFFECT` (statistical independence) does not depend on state ordering and is kept.
-function _declared(p::Polarity, source::Symbol, target::Symbol,
-                   unordered::AbstractVector{Symbol}, reversed::AbstractVector{Symbol})
+function _declared(
+        p::Polarity, source::Symbol, target::Symbol,
+        unordered::AbstractVector{Symbol}, reversed::AbstractVector{Symbol}
+    )
     p == NO_EFFECT && return NO_EFFECT
     (source in unordered || target in unordered) && return INDETERMINATE
     source in reversed && (p = -p)
@@ -62,10 +64,12 @@ that order is not the quantity the diagram is about.
 
 Unbound mechanisms raise `BayesianNetworks.MissingKernelError` from `kernel`, unchanged.
 """
-function CausalLoopDiagrams.causal_loop_diagram(m::BayesModel; mode::Symbol=:structural,
-                                                unordered::AbstractVector{Symbol}=Symbol[],
-                                                reversed::AbstractVector{Symbol}=Symbol[],
-                                                atol::Real=DEFAULT_ATOL, kwargs...)
+function CausalLoopDiagrams.causal_loop_diagram(
+        m::BayesModel; mode::Symbol = :structural,
+        unordered::AbstractVector{Symbol} = Symbol[],
+        reversed::AbstractVector{Symbol} = Symbol[],
+        atol::Real = DEFAULT_ATOL, kwargs...
+    )
     mode in (:structural, :observational) ||
         throw(ArgumentError("mode is :structural or :observational; got $(repr(mode))."))
     bn = syntax(m)
@@ -79,9 +83,13 @@ function CausalLoopDiagrams.causal_loop_diagram(m::BayesModel; mode::Symbol=:str
             k = kernel(m, child)
             for (position, p) in enumerate(BayesianNetworks.inputs(bn, mech))
                 parent = variable_name(bn, p)
-                add_link!(cld, parent, child,
-                          _declared(polarity(k, position; atol=atol), parent, child,
-                                    unordered, reversed))
+                add_link!(
+                    cld, parent, child,
+                    _declared(
+                        polarity(k, position; atol = atol), parent, child,
+                        unordered, reversed
+                    )
+                )
             end
         end
     else
@@ -90,9 +98,13 @@ function CausalLoopDiagrams.causal_loop_diagram(m::BayesModel; mode::Symbol=:str
             for p in unique(BayesianNetworks.inputs(bn, mech))
                 parent = variable_name(bn, p)
                 k = conditional(m, child, parent; kwargs...)
-                add_link!(cld, parent, child,
-                          _declared(polarity(k, 1; atol=atol), parent, child, unordered,
-                                    reversed))
+                add_link!(
+                    cld, parent, child,
+                    _declared(
+                        polarity(k, 1; atol = atol), parent, child, unordered,
+                        reversed
+                    )
+                )
             end
         end
     end
@@ -119,33 +131,47 @@ Equivalent to `collapse_lags(causal_loop_diagram(transition_network(dm); kwargs.
 [`causal_loop_diagram`](@ref CausalLoopDiagrams.causal_loop_diagram(::BayesModel)).
 """
 function CausalLoopDiagrams.causal_loop_diagram(dm::DynamicBayesModel; kwargs...)
-    return collapse_lags(CausalLoopDiagrams.causal_loop_diagram(transition_network(dm);
-                                                                kwargs...))
+    return collapse_lags(
+        CausalLoopDiagrams.causal_loop_diagram(
+            transition_network(dm);
+            kwargs...
+        )
+    )
 end
 
-function _to_graphviz(cld::AbstractCausalLoopDiagram; highlight=nothing, groups=nothing,
-                      rankdir::AbstractString="LR", name::AbstractString="G",
-                      graph_attrs::AbstractDict=Dict{Symbol,String}(),
-                      node_attrs::AbstractDict=Dict{Symbol,String}(),
-                      edge_attrs::AbstractDict=Dict{Symbol,String}())
-    spec = _prepare_dot_data(cld; highlight=highlight, groups=groups, rankdir=rankdir,
-                             name=name, graph_attrs=graph_attrs, node_attrs=node_attrs,
-                             edge_attrs=edge_attrs)
+function _to_graphviz(
+        cld::AbstractCausalLoopDiagram; highlight = nothing, groups = nothing,
+        rankdir::AbstractString = "LR", name::AbstractString = "G",
+        graph_attrs::AbstractDict = Dict{Symbol, String}(),
+        node_attrs::AbstractDict = Dict{Symbol, String}(),
+        edge_attrs::AbstractDict = Dict{Symbol, String}()
+    )
+    spec = _prepare_dot_data(
+        cld; highlight = highlight, groups = groups, rankdir = rankdir,
+        name = name, graph_attrs = graph_attrs, node_attrs = node_attrs,
+        edge_attrs = edge_attrs
+    )
     stmts = Graphviz.Statement[]
     for (cname, cattrs, inside) in spec.clusters
-        members = Graphviz.Statement[Graphviz.Node("f$(fid)",
-                                                   Dict{Symbol,String}(:label => string(nm)))
-                                     for (fid, nm) in inside]
-        push!(stmts, Graphviz.Subgraph(cname, members; graph_attrs=cattrs))
+        members = Graphviz.Statement[
+            Graphviz.Node(
+                "f$(fid)",
+                Dict{Symbol, String}(:label => string(nm))
+            )
+                for (fid, nm) in inside
+        ]
+        push!(stmts, Graphviz.Subgraph(cname, members; graph_attrs = cattrs))
     end
     for (fid, nm) in spec.free_nodes
-        push!(stmts, Graphviz.Node("f$(fid)", Dict{Symbol,String}(:label => string(nm))))
+        push!(stmts, Graphviz.Node("f$(fid)", Dict{Symbol, String}(:label => string(nm))))
     end
     for (s, t, eattrs) in spec.edges
         push!(stmts, Graphviz.Edge(["f$(s)", "f$(t)"], eattrs))
     end
-    return Graphviz.Digraph(spec.name, stmts; prog="dot", graph_attrs=spec.graph_attrs,
-                            node_attrs=spec.node_attrs, edge_attrs=spec.edge_attrs)
+    return Graphviz.Digraph(
+        spec.name, stmts; prog = "dot", graph_attrs = spec.graph_attrs,
+        node_attrs = spec.node_attrs, edge_attrs = spec.edge_attrs
+    )
 end
 
 """
@@ -176,15 +202,19 @@ Keyword arguments:
 Render with `show(io, MIME"image/svg+xml"(), g)` or
 `BayesianNetworks.Graphviz.run_graphviz`, which is how the vignettes write their PNGs.
 """
-function BayesianNetworks.to_graphviz(cld::AbstractCausalLoopDiagram; highlight=nothing,
-                                      groups=nothing, rankdir::AbstractString="LR",
-                                      name::AbstractString="G",
-                                      graph_attrs::AbstractDict=Dict{Symbol,String}(),
-                                      node_attrs::AbstractDict=Dict{Symbol,String}(),
-                                      edge_attrs::AbstractDict=Dict{Symbol,String}())
-    return _to_graphviz(cld; highlight=highlight, groups=groups, rankdir=rankdir,
-                        name=name, graph_attrs=graph_attrs, node_attrs=node_attrs,
-                        edge_attrs=edge_attrs)
+function BayesianNetworks.to_graphviz(
+        cld::AbstractCausalLoopDiagram; highlight = nothing,
+        groups = nothing, rankdir::AbstractString = "LR",
+        name::AbstractString = "G",
+        graph_attrs::AbstractDict = Dict{Symbol, String}(),
+        node_attrs::AbstractDict = Dict{Symbol, String}(),
+        edge_attrs::AbstractDict = Dict{Symbol, String}()
+    )
+    return _to_graphviz(
+        cld; highlight = highlight, groups = groups, rankdir = rankdir,
+        name = name, graph_attrs = graph_attrs, node_attrs = node_attrs,
+        edge_attrs = edge_attrs
+    )
 end
 
 """

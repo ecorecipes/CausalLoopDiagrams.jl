@@ -3,7 +3,7 @@
 # their unqualified names.
 function owned_exception_types(M)
     types = Type[]
-    for n in names(M; all=true)
+    for n in names(M; all = true)
         isdefined(M, n) || continue
         T = getglobal(M, n)
         T isa Type && T <: Exception && parentmodule(T) === M && push!(types, T)
@@ -18,8 +18,12 @@ end
         @test isabstracttype(CausalLoopDiagramsError)
         @test CausalLoopDiagramsError <: Exception
         # The search is not vacuous: it finds the root and the three concrete types.
-        @test issubset([CausalLoopDiagramsError, UnknownFactorError, NotALoopError,
-                        TooManyLoopsError], owned)
+        @test issubset(
+            [
+                CausalLoopDiagramsError, UnknownFactorError, NotALoopError,
+                TooManyLoopsError,
+            ], owned
+        )
         for T in owned
             @test T <: CausalLoopDiagramsError
             @test string(T) == string(nameof(T))
@@ -41,8 +45,12 @@ end
     end
 
     @testset "a sequence that is not a loop" begin
-        cld = causal_loop_diagram([(:A, :B) => POSITIVE, (:B, :A) => POSITIVE,
-                                   (:B, :C) => POSITIVE])
+        cld = causal_loop_diagram(
+            [
+                (:A, :B) => POSITIVE, (:B, :A) => POSITIVE,
+                (:B, :C) => POSITIVE,
+            ]
+        )
         @test_throws NotALoopError loop_polarity(cld, Symbol[])
         @test_throws NotALoopError loop_polarity(cld, [:A, :B, :A])
         @test_throws NotALoopError loop_polarity(cld, [:A, :B, :C])
@@ -55,11 +63,15 @@ end
     end
 
     @testset "too many loops says so and says the cap" begin
-        complete = causal_loop_diagram([(a, b) => POSITIVE
-                                        for a in (:A, :B, :C, :D)
-                                        for b in (:A, :B, :C, :D)])
+        complete = causal_loop_diagram(
+            [
+                (a, b) => POSITIVE
+                    for a in (:A, :B, :C, :D)
+                    for b in (:A, :B, :C, :D)
+            ]
+        )
         e = try
-            loops(complete; max_loops=2)
+            loops(complete; max_loops = 2)
         catch err
             err
         end

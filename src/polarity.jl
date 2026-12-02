@@ -50,9 +50,13 @@ struct Polarity
     code::UInt8
     function Polarity(code::Integer)
         0 <= code <= 5 ||
-            throw(ArgumentError("a Polarity code is 0 to 5; got $(code). Use NO_EFFECT, " *
-                                "POSITIVE, NEGATIVE, INDETERMINATE, NONNEGATIVE or " *
-                                "NONPOSITIVE."))
+            throw(
+            ArgumentError(
+                "a Polarity code is 0 to 5; got $(code). Use NO_EFFECT, " *
+                    "POSITIVE, NEGATIVE, INDETERMINATE, NONNEGATIVE or " *
+                    "NONPOSITIVE."
+            )
+        )
         return new(UInt8(code))
     end
 end
@@ -151,33 +155,41 @@ end
 # `code + 1` (0 = NO_EFFECT, 1 = POSITIVE, 2 = NEGATIVE, 3 = INDETERMINATE,
 # 4 = NONNEGATIVE, 5 = NONPOSITIVE). Written out explicitly so that the Lean project's
 # tables in `proofs/CausalLoopDiagramsProofs/SignPoset6.lean` can be compared line by line.
-const _TIMES = Polarity[NO_EFFECT NO_EFFECT NO_EFFECT NO_EFFECT NO_EFFECT NO_EFFECT
-                        NO_EFFECT POSITIVE NEGATIVE INDETERMINATE NONNEGATIVE NONPOSITIVE
-                        NO_EFFECT NEGATIVE POSITIVE INDETERMINATE NONPOSITIVE NONNEGATIVE
-                        NO_EFFECT INDETERMINATE INDETERMINATE INDETERMINATE INDETERMINATE INDETERMINATE
-                        NO_EFFECT NONNEGATIVE NONPOSITIVE INDETERMINATE NONNEGATIVE NONPOSITIVE
-                        NO_EFFECT NONPOSITIVE NONNEGATIVE INDETERMINATE NONPOSITIVE NONNEGATIVE]
+const _TIMES = Polarity[
+    NO_EFFECT NO_EFFECT NO_EFFECT NO_EFFECT NO_EFFECT NO_EFFECT
+    NO_EFFECT POSITIVE NEGATIVE INDETERMINATE NONNEGATIVE NONPOSITIVE
+    NO_EFFECT NEGATIVE POSITIVE INDETERMINATE NONPOSITIVE NONNEGATIVE
+    NO_EFFECT INDETERMINATE INDETERMINATE INDETERMINATE INDETERMINATE INDETERMINATE
+    NO_EFFECT NONNEGATIVE NONPOSITIVE INDETERMINATE NONNEGATIVE NONPOSITIVE
+    NO_EFFECT NONPOSITIVE NONNEGATIVE INDETERMINATE NONPOSITIVE NONNEGATIVE
+]
 
-const _PLUS = Polarity[NO_EFFECT POSITIVE NEGATIVE INDETERMINATE NONNEGATIVE NONPOSITIVE
-                       POSITIVE POSITIVE INDETERMINATE INDETERMINATE POSITIVE INDETERMINATE
-                       NEGATIVE INDETERMINATE NEGATIVE INDETERMINATE INDETERMINATE NEGATIVE
-                       INDETERMINATE INDETERMINATE INDETERMINATE INDETERMINATE INDETERMINATE INDETERMINATE
-                       NONNEGATIVE POSITIVE INDETERMINATE INDETERMINATE NONNEGATIVE INDETERMINATE
-                       NONPOSITIVE INDETERMINATE NEGATIVE INDETERMINATE INDETERMINATE NONPOSITIVE]
+const _PLUS = Polarity[
+    NO_EFFECT POSITIVE NEGATIVE INDETERMINATE NONNEGATIVE NONPOSITIVE
+    POSITIVE POSITIVE INDETERMINATE INDETERMINATE POSITIVE INDETERMINATE
+    NEGATIVE INDETERMINATE NEGATIVE INDETERMINATE INDETERMINATE NEGATIVE
+    INDETERMINATE INDETERMINATE INDETERMINATE INDETERMINATE INDETERMINATE INDETERMINATE
+    NONNEGATIVE POSITIVE INDETERMINATE INDETERMINATE NONNEGATIVE INDETERMINATE
+    NONPOSITIVE INDETERMINATE NEGATIVE INDETERMINATE INDETERMINATE NONPOSITIVE
+]
 
-const _JOIN = Polarity[NO_EFFECT NONNEGATIVE NONPOSITIVE INDETERMINATE NONNEGATIVE NONPOSITIVE
-                       NONNEGATIVE POSITIVE INDETERMINATE INDETERMINATE NONNEGATIVE INDETERMINATE
-                       NONPOSITIVE INDETERMINATE NEGATIVE INDETERMINATE INDETERMINATE NONPOSITIVE
-                       INDETERMINATE INDETERMINATE INDETERMINATE INDETERMINATE INDETERMINATE INDETERMINATE
-                       NONNEGATIVE NONNEGATIVE INDETERMINATE INDETERMINATE NONNEGATIVE INDETERMINATE
-                       NONPOSITIVE INDETERMINATE NONPOSITIVE INDETERMINATE INDETERMINATE NONPOSITIVE]
+const _JOIN = Polarity[
+    NO_EFFECT NONNEGATIVE NONPOSITIVE INDETERMINATE NONNEGATIVE NONPOSITIVE
+    NONNEGATIVE POSITIVE INDETERMINATE INDETERMINATE NONNEGATIVE INDETERMINATE
+    NONPOSITIVE INDETERMINATE NEGATIVE INDETERMINATE INDETERMINATE NONPOSITIVE
+    INDETERMINATE INDETERMINATE INDETERMINATE INDETERMINATE INDETERMINATE INDETERMINATE
+    NONNEGATIVE NONNEGATIVE INDETERMINATE INDETERMINATE NONNEGATIVE INDETERMINATE
+    NONPOSITIVE INDETERMINATE NONPOSITIVE INDETERMINATE INDETERMINATE NONPOSITIVE
+]
 
-const _LEQ = Bool[true false false true true true
-                  false true false true true false
-                  false false true true false true
-                  false false false true false false
-                  false false false true true false
-                  false false false true false true]
+const _LEQ = Bool[
+    true false false true true true
+    false true false true true false
+    false false true true false true
+    false false false true false false
+    false false false true true false
+    false false false true false true
+]
 
 Base.:*(a::Polarity, b::Polarity) = _TIMES[Int(a.code) + 1, Int(b.code) + 1]
 Base.:+(a::Polarity, b::Polarity) = _PLUS[Int(a.code) + 1, Int(b.code) + 1]
@@ -226,7 +238,7 @@ For example `sign_join(NO_EFFECT, POSITIVE) === NONNEGATIVE`,
 """
 sign_join(a::Polarity, b::Polarity) = _JOIN[Int(a.code) + 1, Int(b.code) + 1]
 function sign_join(a::Polarity, b::Polarity, rest::Polarity...)
-    return foldl(sign_join, rest; init=sign_join(a, b))
+    return foldl(sign_join, rest; init = sign_join(a, b))
 end
 
 """
@@ -269,7 +281,7 @@ is_definite_sign(p::Polarity) = p == NO_EFFECT || p == POSITIVE || p == NEGATIVE
 The polarity of a sequence of link polarities along a path: their product in the
 six-element sign rig, with `one(Polarity) == POSITIVE` for the empty path.
 """
-path_polarity(ps::AbstractVector{Polarity}) = reduce(sign_mul, ps; init=one(Polarity))
+path_polarity(ps::AbstractVector{Polarity}) = reduce(sign_mul, ps; init = one(Polarity))
 
 """
     issubset(a::Polarity, b::Polarity) -> Bool
@@ -300,8 +312,10 @@ false
 Base.issubset(a::Polarity, b::Polarity) = sign_leq(a, b)
 
 const _SYMBOLS = ("0", "+", "-", "?", "0+", "0-")
-const _NAMES = (:no_effect, :positive, :negative, :indeterminate, :nonnegative,
-                :nonpositive)
+const _NAMES = (
+    :no_effect, :positive, :negative, :indeterminate, :nonnegative,
+    :nonpositive,
+)
 
 """
     polarity_symbol(p::Polarity) -> String
@@ -381,20 +395,30 @@ julia> polarity(cpt(X, Y, [0.5 0.5; 0.5 0.5]), :Rain)
 0
 ```
 """
-function polarity(k::FiniteKernel, position::Integer; atol::Real=DEFAULT_ATOL)
+function polarity(k::FiniteKernel, position::Integer; atol::Real = DEFAULT_ATOL)
     ndims(k.codom) == 1 ||
-        throw(ArgumentError("polarity needs a kernel with one child axis; this one has " *
-                            "$(ndims(k.codom))."))
+        throw(
+        ArgumentError(
+            "polarity needs a kernel with one child axis; this one has " *
+                "$(ndims(k.codom))."
+        )
+    )
     table = cpt(k)
     nparents = ndims(table) - 1
     1 <= position <= nparents ||
-        throw(ArgumentError("position $(position) is outside the $(nparents) parents of " *
-                            "the kernel."))
+        throw(
+        ArgumentError(
+            "position $(position) is outside the $(nparents) parents of " *
+                "the kernel."
+        )
+    )
     # Bring the parent of interest to the front and flatten the others, so that the scan
     # below is over (level, other configuration, child state) whatever the rank.
     rest = filter(!=(Int(position)), 1:nparents)
-    block = reshape(permutedims(table, (Int(position), rest..., nparents + 1)),
-                    size(table, position), :, size(table, nparents + 1))
+    block = reshape(
+        permutedims(table, (Int(position), rest..., nparents + 1)),
+        size(table, position), :, size(table, nparents + 1)
+    )
     nlevels = size(block, 1)
     nlevels <= 1 && return NO_EFFECT
     T = float(eltype(block))
@@ -426,11 +450,15 @@ function polarity(k::FiniteKernel, position::Integer; atol::Real=DEFAULT_ATOL)
     return up ? POSITIVE : NEGATIVE
 end
 
-function polarity(k::FiniteKernel, parent::Symbol; atol::Real=DEFAULT_ATOL)
+function polarity(k::FiniteKernel, parent::Symbol; atol::Real = DEFAULT_ATOL)
     names = axis_names(k.dom)
     position = findfirst(==(parent), names)
     position === nothing &&
-        throw(ArgumentError("the kernel has no parent $(repr(parent)); its parents are " *
-                            "$(names)."))
-    return polarity(k, position; atol=atol)
+        throw(
+        ArgumentError(
+            "the kernel has no parent $(repr(parent)); its parents are " *
+                "$(names)."
+        )
+    )
+    return polarity(k, position; atol = atol)
 end

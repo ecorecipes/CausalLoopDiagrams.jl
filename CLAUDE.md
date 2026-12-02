@@ -114,7 +114,7 @@ cd proofs && make build && make audit audit-theory mathlib-free    # the Lean pr
 
 ## Style
 
-JuliaFormatter `yas`; docstrings on every exported name, which `test/test_docstrings.jl` enforces; the
+Formatted with `Runic.jl` (`julia --project=@runic -m Runic --inplace .`); docstrings on every exported name, which `test/test_docstrings.jl` enforces; the
 docs build is strict (no `warnonly`), so a docstring left out of the manual or a broken `@ref` fails
 it; typed exceptions with the offending factor names in the message, following ADR 0013: they live in
 `src/errors.jl` and subtype `CausalLoopDiagramsError`, invalid arguments and keywords raise

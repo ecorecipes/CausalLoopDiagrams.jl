@@ -11,9 +11,9 @@ causal loop diagrams with uncertain or `INDETERMINATE` links.
 module CausalLoopDiagramsDecisionAnalysisExt
 
 using CausalLoopDiagrams: AbstractCausalLoopDiagram, CLDDecisionProblem, NEGATIVE,
-                          NO_EFFECT, POSITIVE, Polarity, polarity_name
+    NO_EFFECT, POSITIVE, Polarity, polarity_name
 using DecisionAnalysis: DecisionAnalysis, AbstractStudyDesign, DecisionProblem, Experiment,
-                        SampleBelief, outcomes, payoff_table
+    SampleBelief, outcomes, payoff_table
 using EcologicalInterfaces: AbstractUtility
 using Random: AbstractRNG
 
@@ -29,7 +29,7 @@ payoff for `DecisionAnalysis.jl`. Construct via `CausalLoopDiagrams.cld_utility`
 """
 struct CLDDecisionUtility{F} <: AbstractUtility
     metric::Symbol
-    weights::Union{Nothing,Vector{Pair{Symbol,Float64}}}
+    weights::Union{Nothing, Vector{Pair{Symbol, Float64}}}
     fn::F
     cost_weight::Float64
     scale::Float64
@@ -50,15 +50,23 @@ function (u::CLDDecisionUtility)(o::NamedTuple)
         acc = 0.0
         for (k, w) in u.weights
             haskey(o, k) ||
-                throw(ArgumentError("outcome tuple missing required metric $(repr(k)) " *
-                                    "(available: $(keys(o)))"))
+                throw(
+                ArgumentError(
+                    "outcome tuple missing required metric $(repr(k)) " *
+                        "(available: $(keys(o)))"
+                )
+            )
             acc += w * Float64(o[k])
         end
         return u.scale * (acc - cost_pen)
     else
         haskey(o, u.metric) ||
-            throw(ArgumentError("outcome tuple missing metric $(repr(u.metric)) " *
-                                "(available: $(keys(o)))"))
+            throw(
+            ArgumentError(
+                "outcome tuple missing metric $(repr(u.metric)) " *
+                    "(available: $(keys(o)))"
+            )
+        )
         return u.scale * (Float64(o[u.metric]) - cost_pen)
     end
 end
@@ -71,8 +79,10 @@ function Base.show(io::IO, u::CLDDecisionUtility)
     return nothing
 end
 
-function _cld_utility(metric::Symbol=:net_utility; weights=nothing, fn=nothing,
-                      cost_weight::Real=0.0, scale::Real=1.0)
+function _cld_utility(
+        metric::Symbol = :net_utility; weights = nothing, fn = nothing,
+        cost_weight::Real = 0.0, scale::Real = 1.0
+    )
     sc = Float64(scale)
     (isfinite(sc) && sc > 0.0) ||
         throw(ArgumentError("utility scale must be finite and > 0, got $(scale)"))
@@ -86,7 +96,7 @@ function _cld_utility(metric::Symbol=:net_utility; weights=nothing, fn=nothing,
     elseif metric === :weighted
         weights === nothing &&
             throw(ArgumentError("metric = :weighted requires keyword argument `weights`"))
-        pairs_vec = Pair{Symbol,Float64}[]
+        pairs_vec = Pair{Symbol, Float64}[]
         for (k, v) in pairs(weights)
             fv = Float64(v)
             isfinite(fv) || throw(ArgumentError("weights must be finite, got $(v)"))
@@ -130,20 +140,32 @@ function _resolve_utility(utility)
     utility === nothing && return _cld_utility(:net_utility)
     utility isa AbstractUtility && return utility
     utility isa Symbol && return _cld_utility(utility)
-    utility isa Function && return _cld_utility(:custom; fn=utility)
-    return throw(ArgumentError("utility must be an AbstractUtility, Symbol, Function, or " *
-                               "nothing; got $(typeof(utility))"))
+    utility isa Function && return _cld_utility(:custom; fn = utility)
+    return throw(
+        ArgumentError(
+            "utility must be an AbstractUtility, Symbol, Function, or " *
+                "nothing; got $(typeof(utility))"
+        )
+    )
 end
 
-function _cld_decision_problem(prob_or_cld::Union{CLDDecisionProblem,
-                                                  AbstractCausalLoopDiagram}, actions;
-                               draws=nothing, utility=nothing, replicates::Integer=1,
-                               seed::Integer=1, baseline=nothing, feasible=nothing,
-                               kwargs...)
+function _cld_decision_problem(
+        prob_or_cld::Union{
+            CLDDecisionProblem,
+            AbstractCausalLoopDiagram,
+        }, actions;
+        draws = nothing, utility = nothing, replicates::Integer = 1,
+        seed::Integer = 1, baseline = nothing, feasible = nothing,
+        kwargs...
+    )
     prob = if prob_or_cld isa CLDDecisionProblem
         isempty(kwargs) ||
-            throw(ArgumentError("unexpected keyword arguments $(keys(kwargs)) when " *
-                                "passing an existing CLDDecisionProblem"))
+            throw(
+            ArgumentError(
+                "unexpected keyword arguments $(keys(kwargs)) when " *
+                    "passing an existing CLDDecisionProblem"
+            )
+        )
         prob_or_cld
     else
         CLDDecisionProblem(prob_or_cld; kwargs...)
@@ -151,11 +173,13 @@ function _cld_decision_problem(prob_or_cld::Union{CLDDecisionProblem,
     act_pairs = _normalize_actions(actions)
     belief = _build_belief(draws)
     u = _resolve_utility(utility)
-    tbl = outcomes(prob, act_pairs, belief; replicates=Int(replicates), seed=Int(seed),
-                   on_error=:throw)
+    tbl = outcomes(
+        prob, act_pairs, belief; replicates = Int(replicates), seed = Int(seed),
+        on_error = :throw
+    )
     payoff = payoff_table(tbl, u)
     base_sym = baseline === nothing ? first(payoff.actions) : Symbol(baseline)
-    return DecisionProblem(payoff, SampleBelief(tbl); feasible, baseline=base_sym)
+    return DecisionProblem(payoff, SampleBelief(tbl); feasible, baseline = base_sym)
 end
 
 # ==============================================================================
@@ -173,7 +197,7 @@ struct EdgeSignStudy <: AbstractStudyDesign
     parameter::Symbol
     trials::Int
     accuracy::Float64
-    sd::Union{Nothing,Float64}
+    sd::Union{Nothing, Float64}
 end
 
 function Base.show(io::IO, s::EdgeSignStudy)
@@ -187,8 +211,10 @@ function Base.show(io::IO, s::EdgeSignStudy)
     return nothing
 end
 
-function _edge_sign_study(parameter::Symbol; trials::Integer=1, accuracy::Real=0.85,
-                          sd::Union{Nothing,Real}=nothing)
+function _edge_sign_study(
+        parameter::Symbol; trials::Integer = 1, accuracy::Real = 0.85,
+        sd::Union{Nothing, Real} = nothing
+    )
     trials >= 1 || throw(ArgumentError("trials must be at least 1, got $(trials)"))
     if sd === nothing
         acc = Float64(accuracy)
@@ -208,8 +234,12 @@ function _edge_sign_of(v)
         v == POSITIVE && return 1
         v == NEGATIVE && return -1
         v == NO_EFFECT && return 0
-        throw(ArgumentError("edge parameter polarity must be definite (POSITIVE, " *
-                            "NEGATIVE or NO_EFFECT); got $(polarity_name(v))"))
+        throw(
+            ArgumentError(
+                "edge parameter polarity must be definite (POSITIVE, " *
+                    "NEGATIVE or NO_EFFECT); got $(polarity_name(v))"
+            )
+        )
     elseif v isa Symbol
         v === :positive && return 1
         v === :negative && return -1
@@ -239,12 +269,12 @@ function DecisionAnalysis.simulate_study(rng::AbstractRNG, s::EdgeSignStudy, θ)
         for _ in 1:(s.trials)
             k += (rand(rng) < p)
         end
-        return (; positive_trials=k)
+        return (; positive_trials = k)
     else
         w = Float64(v)
         isfinite(w) ||
             throw(ArgumentError("parameter $(repr(s.parameter)) must be finite, got $(v)"))
-        return (; mean_effect=w + (s.sd / sqrt(s.trials)) * randn(rng))
+        return (; mean_effect = w + (s.sd / sqrt(s.trials)) * randn(rng))
     end
 end
 
@@ -281,8 +311,10 @@ function _binomial_pmf(n::Int, p::Float64)
     return pmf
 end
 
-function _edge_sign_experiment(signs::AbstractVector; trials::Integer=1,
-                               accuracy::Real=0.85, cost::Real=0.0, states=nothing)
+function _edge_sign_experiment(
+        signs::AbstractVector; trials::Integer = 1,
+        accuracy::Real = 0.85, cost::Real = 0.0, states = nothing
+    )
     trials >= 1 || throw(ArgumentError("trials must be at least 1, got $(trials)"))
     acc = Float64(accuracy)
     (isfinite(acc) && 0.5 <= acc <= 1.0) ||
@@ -307,23 +339,35 @@ function _edge_sign_experiment(signs::AbstractVector; trials::Integer=1,
     end
 
     sig_labels = n == 1 ? Symbol[:negative_signal, :positive_signal] :
-                 Symbol[Symbol(:pos_, k, :_of_, n) for k in 0:n]
-    return Experiment(L; signals=sig_labels, states=states, cost=c)
+        Symbol[Symbol(:pos_, k, :_of_, n) for k in 0:n]
+    return Experiment(L; signals = sig_labels, states = states, cost = c)
 end
 
-function _edge_sign_experiment(problem::DecisionProblem, parameter::Symbol;
-                               trials::Integer=1, accuracy::Real=0.85, cost::Real=0.0)
+function _edge_sign_experiment(
+        problem::DecisionProblem, parameter::Symbol;
+        trials::Integer = 1, accuracy::Real = 0.85, cost::Real = 0.0
+    )
     problem.belief isa SampleBelief ||
-        throw(ArgumentError("edge_sign_experiment(problem, parameter) requires a " *
-                            "SampleBelief; pass a vector of signs explicitly for other " *
-                            "belief types"))
+        throw(
+        ArgumentError(
+            "edge_sign_experiment(problem, parameter) requires a " *
+                "SampleBelief; pass a vector of signs explicitly for other " *
+                "belief types"
+        )
+    )
     draws = problem.belief.draws
     haskey(draws, parameter) ||
-        throw(ArgumentError("the SampleBelief has no parameter $(repr(parameter)); " *
-                            "available: $(collect(keys(draws)))"))
+        throw(
+        ArgumentError(
+            "the SampleBelief has no parameter $(repr(parameter)); " *
+                "available: $(collect(keys(draws)))"
+        )
+    )
     vals = getproperty(draws, parameter)
-    return _edge_sign_experiment(vals; trials=trials, accuracy=accuracy, cost=cost,
-                                 states=problem.payoff.states)
+    return _edge_sign_experiment(
+        vals; trials = trials, accuracy = accuracy, cost = cost,
+        states = problem.payoff.states
+    )
 end
 
 end # module CausalLoopDiagramsDecisionAnalysisExt

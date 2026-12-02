@@ -13,32 +13,40 @@ module CausalLoopDiagramsCatlabExt
 
 using Catlab
 using Catlab.ACSets: BasicSchema, @abstract_acset_type, @acset_type, nparts, parts,
-                     subpart, set_subpart!, add_part!
+    subpart, set_subpart!, add_part!
 using Catlab.CategoricalAlgebra: ACSetTransformation, infer_acset_cat, pushout, coproduct,
-                                 legs
+    legs
 import Catlab.CategoricalAlgebra: apex
 import Catlab.Theories: compose, otimes
 using CausalLoopDiagrams
 using CausalLoopDiagrams: AbstractCausalLoopDiagram, CausalLoopDiagram,
-                          OpenCausalLoopDiagram, Polarity, add_factor!, add_link!,
-                          factor_names, link_table, nfactors, nlinks, _parse_shared_pairs,
-                          _composite_interface
+    OpenCausalLoopDiagram, Polarity, add_factor!, add_link!,
+    factor_names, link_table, nfactors, nlinks, _parse_shared_pairs,
+    _composite_interface
 
-const SchCausalLoop = BasicSchema([:Factor, :Link],
-                                  [(:link_source, :Link, :Factor),
-                                   (:link_target, :Link, :Factor)],
-                                  [:Label, :Sign, :Flag],
-                                  [(:factor_name, :Factor, :Label),
-                                   (:link_polarity, :Link, :Sign),
-                                   (:link_delay, :Link, :Flag)])
+const SchCausalLoop = BasicSchema(
+    [:Factor, :Link],
+    [
+        (:link_source, :Link, :Factor),
+        (:link_target, :Link, :Factor),
+    ],
+    [:Label, :Sign, :Flag],
+    [
+        (:factor_name, :Factor, :Label),
+        (:link_polarity, :Link, :Sign),
+        (:link_delay, :Link, :Flag),
+    ]
+)
 
 @abstract_acset_type AbstractCausalLoopACSet
 
-@acset_type CausalLoopACSetUntyped(SchCausalLoop;
-                                   index=[:link_source, :link_target, :factor_name]) <:
-            AbstractCausalLoopACSet
+@acset_type CausalLoopACSetUntyped(
+    SchCausalLoop;
+    index = [:link_source, :link_target, :factor_name]
+) <:
+AbstractCausalLoopACSet
 
-const CausalLoopACSet = CausalLoopACSetUntyped{Symbol,Polarity,Bool}
+const CausalLoopACSet = CausalLoopACSetUntyped{Symbol, Polarity, Bool}
 
 CausalLoopDiagrams.nfactors(ac::AbstractCausalLoopACSet) = nparts(ac, :Factor)
 CausalLoopDiagrams.nlinks(ac::AbstractCausalLoopACSet) = nparts(ac, :Link)
@@ -49,23 +57,29 @@ end
 
 function CausalLoopDiagrams.link_table(ac::AbstractCausalLoopACSet)
     fnames = subpart(ac, :factor_name)
-    return [(source=fnames[subpart(ac, l, :link_source)],
-             target=fnames[subpart(ac, l, :link_target)],
-             polarity=subpart(ac, l, :link_polarity),
-             delay=subpart(ac, l, :link_delay)) for l in parts(ac, :Link)]
+    return [
+        (
+            source = fnames[subpart(ac, l, :link_source)],
+            target = fnames[subpart(ac, l, :link_target)],
+            polarity = subpart(ac, l, :link_polarity),
+            delay = subpart(ac, l, :link_delay),
+        ) for l in parts(ac, :Link)
+    ]
 end
 
 _sch_causal_loop() = SchCausalLoop
 
 function _to_acset(cld::AbstractCausalLoopDiagram)
     ac = CausalLoopACSet()
-    idx = Dict{Symbol,Int}()
+    idx = Dict{Symbol, Int}()
     for f in factor_names(cld)
-        idx[f] = add_part!(ac, :Factor; factor_name=f)
+        idx[f] = add_part!(ac, :Factor; factor_name = f)
     end
     for row in link_table(cld)
-        add_part!(ac, :Link; link_source=idx[row.source], link_target=idx[row.target],
-                  link_polarity=row.polarity, link_delay=row.delay)
+        add_part!(
+            ac, :Link; link_source = idx[row.source], link_target = idx[row.target],
+            link_polarity = row.polarity, link_delay = row.delay
+        )
     end
     return ac
 end
@@ -79,8 +93,10 @@ function _from_acset(ac::AbstractCausalLoopACSet)
     for l in parts(ac, :Link)
         s = fnames[subpart(ac, l, :link_source)]
         t = fnames[subpart(ac, l, :link_target)]
-        add_link!(cld, s, t, subpart(ac, l, :link_polarity);
-                  delay=subpart(ac, l, :link_delay))
+        add_link!(
+            cld, s, t, subpart(ac, l, :link_polarity);
+            delay = subpart(ac, l, :link_delay)
+        )
     end
     return cld
 end
@@ -93,8 +109,10 @@ function _acset_factor_id(ac::AbstractCausalLoopACSet, name::Symbol)
     return i
 end
 
-function _compose_open_catlab(a::OpenCausalLoopDiagram, b::OpenCausalLoopDiagram;
-                              shared=nothing)
+function _compose_open_catlab(
+        a::OpenCausalLoopDiagram, b::OpenCausalLoopDiagram;
+        shared = nothing
+    )
     pairs = _parse_shared_pairs(a, b, shared)
     apA = _to_acset(CausalLoopDiagrams.apex(a))
     apB = _to_acset(CausalLoopDiagrams.apex(b))
@@ -104,20 +122,22 @@ function _compose_open_catlab(a::OpenCausalLoopDiagram, b::OpenCausalLoopDiagram
     end
     S = CausalLoopACSet()
     for (va, _) in pairs
-        add_part!(S, :Factor; factor_name=va)
+        add_part!(S, :Factor; factor_name = va)
     end
     ids_a = [_acset_factor_id(apA, va) for (va, _) in pairs]
     ids_b = [_acset_factor_id(apB, va) for (va, _) in pairs]
-    span_left = ACSetTransformation((Factor=ids_a, Link=Int[]), S, apA)
-    span_right = ACSetTransformation((Factor=ids_b, Link=Int[]), S, apB)
+    span_left = ACSetTransformation((Factor = ids_a, Link = Int[]), S, apA)
+    span_right = ACSetTransformation((Factor = ids_b, Link = Int[]), S, apB)
     cat = infer_acset_cat(apA)
     po = pushout[cat](span_left, span_right)
     ia, ib = legs(po)
     P = _from_acset(apex(po))
     new_inputs, new_outputs = _composite_interface(a, b, pairs)
     composite = OpenCausalLoopDiagram(P, new_inputs, new_outputs)
-    cocone = (colimit=po, interface=S, span_left=span_left, span_right=span_right,
-              left_leg=ia, right_leg=ib)
+    cocone = (
+        colimit = po, interface = S, span_left = span_left, span_right = span_right,
+        left_leg = ia, right_leg = ib,
+    )
     return composite, cocone
 end
 
@@ -126,9 +146,13 @@ function _otimes_open_catlab(a::OpenCausalLoopDiagram, b::OpenCausalLoopDiagram)
     apB_cld = CausalLoopDiagrams.apex(b)
     overlap = intersect(factor_names(apA_cld), factor_names(apB_cld))
     isempty(overlap) ||
-        throw(ArgumentError("otimes_open_catlab requires disjoint factor names; " *
-                            "overlapping factors: $(overlap). Rename one diagram with " *
-                            "`coarsen` first."))
+        throw(
+        ArgumentError(
+            "otimes_open_catlab requires disjoint factor names; " *
+                "overlapping factors: $(overlap). Rename one diagram with " *
+                "`coarsen` first."
+        )
+    )
     apA = _to_acset(apA_cld)
     apB = _to_acset(apB_cld)
     cat = infer_acset_cat(apA)
@@ -138,7 +162,7 @@ function _otimes_open_catlab(a::OpenCausalLoopDiagram, b::OpenCausalLoopDiagram)
     new_inputs = vcat(CausalLoopDiagrams.inputs(a), CausalLoopDiagrams.inputs(b))
     new_outputs = vcat(CausalLoopDiagrams.outputs(a), CausalLoopDiagrams.outputs(b))
     composite = OpenCausalLoopDiagram(P, new_inputs, new_outputs)
-    cocone = (colimit=cp, left_leg=ia, right_leg=ib)
+    cocone = (colimit = cp, left_leg = ia, right_leg = ib)
     return composite, cocone
 end
 

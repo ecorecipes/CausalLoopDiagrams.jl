@@ -46,7 +46,7 @@ Index it with a motif factor name to get the host factor it matched (`occ[:A]`),
 them all with [`host_factors`](@ref).
 """
 struct MotifOccurrence
-    pairs::Vector{@NamedTuple{motif::Symbol,host::Symbol}}
+    pairs::Vector{@NamedTuple{motif::Symbol, host::Symbol}}
 end
 
 """
@@ -79,8 +79,10 @@ end
 
 # The backtracking search. `stop_after` bounds the number of occurrences collected, so that
 # `has_motif` can stop at the first and `occurrences` can detect having hit its cap.
-function _occurrences(motif::AbstractCausalLoopDiagram, cld::AbstractCausalLoopDiagram,
-                      stop_after::Int; induced::Bool, match_delay::Bool)
+function _occurrences(
+        motif::AbstractCausalLoopDiagram, cld::AbstractCausalLoopDiagram,
+        stop_after::Int; induced::Bool, match_delay::Bool
+    )
     mnames = factor_names(motif)
     hnames = factor_names(cld)
     nm = length(mnames)
@@ -114,9 +116,15 @@ function _occurrences(motif::AbstractCausalLoopDiagram, cld::AbstractCausalLoopD
     function walk(i::Int)
         length(out) >= stop_after && return nothing
         if i > nm
-            push!(out,
-                  MotifOccurrence([(motif=mnames[k], host=hnames[assign[k]])
-                                   for k in 1:nm]))
+            push!(
+                out,
+                MotifOccurrence(
+                    [
+                        (motif = mnames[k], host = hnames[assign[k]])
+                            for k in 1:nm
+                    ]
+                )
+            )
             return nothing
         end
         for h in 1:nh
@@ -176,13 +184,15 @@ julia> only(occurrences(motif(:predator_prey), cld))
 A = Hare, B = Lynx
 ```
 """
-function occurrences(motif::AbstractCausalLoopDiagram, cld::AbstractCausalLoopDiagram;
-                     induced::Bool=false, match_delay::Bool=false,
-                     max_occurrences::Integer=10_000)
+function occurrences(
+        motif::AbstractCausalLoopDiagram, cld::AbstractCausalLoopDiagram;
+        induced::Bool = false, match_delay::Bool = false,
+        max_occurrences::Integer = 10_000
+    )
     cap = Int(max_occurrences)
     cap >= 0 ||
         throw(ArgumentError("max_occurrences must be non-negative; got $(max_occurrences)"))
-    out = _occurrences(motif, cld, cap + 1; induced=induced, match_delay=match_delay)
+    out = _occurrences(motif, cld, cap + 1; induced = induced, match_delay = match_delay)
     length(out) > cap && throw(TooManyOccurrencesError(length(out), cap))
     return out
 end
@@ -192,8 +202,10 @@ end
 
 How many times `motif` occurs in `cld`. Keywords are [`occurrences`](@ref)'s.
 """
-function count_occurrences(motif::AbstractCausalLoopDiagram,
-                           cld::AbstractCausalLoopDiagram; kwargs...)
+function count_occurrences(
+        motif::AbstractCausalLoopDiagram,
+        cld::AbstractCausalLoopDiagram; kwargs...
+    )
     return length(occurrences(motif, cld; kwargs...))
 end
 
@@ -211,9 +223,11 @@ julia> has_motif(motif(:predator_prey), cld), has_motif(motif(:self_balancing), 
 (true, false)
 ```
 """
-function has_motif(motif::AbstractCausalLoopDiagram, cld::AbstractCausalLoopDiagram;
-                   induced::Bool=false, match_delay::Bool=false)
-    return !isempty(_occurrences(motif, cld, 1; induced=induced, match_delay=match_delay))
+function has_motif(
+        motif::AbstractCausalLoopDiagram, cld::AbstractCausalLoopDiagram;
+        induced::Bool = false, match_delay::Bool = false
+    )
+    return !isempty(_occurrences(motif, cld, 1; induced = induced, match_delay = match_delay))
 end
 
 # Canonical form
@@ -248,13 +262,17 @@ end
 # The sorted link list under the relabelling `sigma`, which sends factor `v` to position
 # `sigma[v]`. Comparing these lexicographically is what picks the canonical labelling.
 function _signature(cld::AbstractCausalLoopDiagram, sigma::Vector{Int}, with_delay::Bool)
-    rows = Tuple{Int,Int,UInt8,Bool}[]
+    rows = Tuple{Int, Int, UInt8, Bool}[]
     for l in 1:nlinks(cld)
-        push!(rows,
-              (sigma[_link_source(cld, l)],
-               sigma[_link_target(cld, l)],
-               _link_polarity(cld, l).code,
-               with_delay && _link_delay(cld, l)))
+        push!(
+            rows,
+            (
+                sigma[_link_source(cld, l)],
+                sigma[_link_target(cld, l)],
+                _link_polarity(cld, l).code,
+                with_delay && _link_delay(cld, l),
+            )
+        )
     end
     sort!(rows)
     return rows
@@ -263,10 +281,14 @@ end
 function _canonical(cld::AbstractCausalLoopDiagram, with_delay::Bool)
     n = nfactors(cld)
     n <= _MAX_CANONICAL ||
-        throw(ArgumentError("a canonical form is for motifs, not whole diagrams: this " *
-                            "one has $(n) factors and the limit is $(_MAX_CANONICAL)."))
+        throw(
+        ArgumentError(
+            "a canonical form is for motifs, not whole diagrams: this " *
+                "one has $(n) factors and the limit is $(_MAX_CANONICAL)."
+        )
+    )
     best_sigma = Int[]
-    best = Tuple{Int,Int,UInt8,Bool}[]
+    best = Tuple{Int, Int, UInt8, Bool}[]
     for sigma in _permutations(n)
         sig = _signature(cld, sigma, with_delay)
         if isempty(best_sigma) || sig < best
@@ -305,13 +327,17 @@ julia> motif_key(a)
 "2: A+>B"
 ```
 """
-function motif_key(cld::AbstractCausalLoopDiagram; match_delay::Bool=false)
+function motif_key(cld::AbstractCausalLoopDiagram; match_delay::Bool = false)
     _, best = _canonical(cld, match_delay)
     pieces = String[]
     for (s, t, code, delay) in best
-        push!(pieces,
-              string(_CANONICAL_NAMES[s], polarity_symbol(Polarity(code)), ">",
-                     _CANONICAL_NAMES[t], delay ? "~" : ""))
+        push!(
+            pieces,
+            string(
+                _CANONICAL_NAMES[s], polarity_symbol(Polarity(code)), ">",
+                _CANONICAL_NAMES[t], delay ? "~" : ""
+            )
+        )
     end
     return string(nfactors(cld), ": ", join(pieces, " "))
 end
@@ -326,15 +352,17 @@ representative [`motif_census`](@ref) reports, and [`motif_key`](@ref) is its st
 With `match_delay = false` (the default) the delays are dropped, since they are not then
 part of the shape being counted.
 """
-function canonical_motif(cld::AbstractCausalLoopDiagram; match_delay::Bool=false)
+function canonical_motif(cld::AbstractCausalLoopDiagram; match_delay::Bool = false)
     _, best = _canonical(cld, match_delay)
     out = CausalLoopDiagram()
     for c in 1:nfactors(cld)
         add_factor!(out, _CANONICAL_NAMES[c])
     end
     for (s, t, code, delay) in best
-        add_link!(out, _CANONICAL_NAMES[s], _CANONICAL_NAMES[t], Polarity(code);
-                  delay=delay)
+        add_link!(
+            out, _CANONICAL_NAMES[s], _CANONICAL_NAMES[t], Polarity(code);
+            delay = delay
+        )
     end
     return out
 end
@@ -343,29 +371,61 @@ end
 #############################
 
 function _library()
-    lib = OrderedDict{Symbol,CausalLoopDiagram}()
+    lib = OrderedDict{Symbol, CausalLoopDiagram}()
     lib[:self_reinforcing] = causal_loop_diagram([(:A, :A) => POSITIVE])
     lib[:self_balancing] = causal_loop_diagram([(:A, :A) => NEGATIVE])
-    lib[:mutual_amplification] = causal_loop_diagram([(:A, :B) => POSITIVE,
-                                                      (:B, :A) => POSITIVE])
-    lib[:mutual_suppression] = causal_loop_diagram([(:A, :B) => NEGATIVE,
-                                                    (:B, :A) => NEGATIVE])
-    lib[:predator_prey] = causal_loop_diagram([(:A, :B) => POSITIVE,
-                                               (:B, :A) => NEGATIVE])
-    lib[:chain] = causal_loop_diagram([(:A, :B) => INDETERMINATE,
-                                       (:B, :C) => INDETERMINATE])
-    lib[:common_cause] = causal_loop_diagram([(:A, :B) => INDETERMINATE,
-                                              (:A, :C) => INDETERMINATE])
-    lib[:common_effect] = causal_loop_diagram([(:A, :C) => INDETERMINATE,
-                                               (:B, :C) => INDETERMINATE])
-    lib[:opposed_pathways] = causal_loop_diagram([(:A, :B) => POSITIVE,
-                                                  (:B, :D) => POSITIVE,
-                                                  (:A, :C) => POSITIVE,
-                                                  (:C, :D) => NEGATIVE])
-    lib[:agreeing_pathways] = causal_loop_diagram([(:A, :B) => POSITIVE,
-                                                   (:B, :D) => POSITIVE,
-                                                   (:A, :C) => POSITIVE,
-                                                   (:C, :D) => POSITIVE])
+    lib[:mutual_amplification] = causal_loop_diagram(
+        [
+            (:A, :B) => POSITIVE,
+            (:B, :A) => POSITIVE,
+        ]
+    )
+    lib[:mutual_suppression] = causal_loop_diagram(
+        [
+            (:A, :B) => NEGATIVE,
+            (:B, :A) => NEGATIVE,
+        ]
+    )
+    lib[:predator_prey] = causal_loop_diagram(
+        [
+            (:A, :B) => POSITIVE,
+            (:B, :A) => NEGATIVE,
+        ]
+    )
+    lib[:chain] = causal_loop_diagram(
+        [
+            (:A, :B) => INDETERMINATE,
+            (:B, :C) => INDETERMINATE,
+        ]
+    )
+    lib[:common_cause] = causal_loop_diagram(
+        [
+            (:A, :B) => INDETERMINATE,
+            (:A, :C) => INDETERMINATE,
+        ]
+    )
+    lib[:common_effect] = causal_loop_diagram(
+        [
+            (:A, :C) => INDETERMINATE,
+            (:B, :C) => INDETERMINATE,
+        ]
+    )
+    lib[:opposed_pathways] = causal_loop_diagram(
+        [
+            (:A, :B) => POSITIVE,
+            (:B, :D) => POSITIVE,
+            (:A, :C) => POSITIVE,
+            (:C, :D) => NEGATIVE,
+        ]
+    )
+    lib[:agreeing_pathways] = causal_loop_diagram(
+        [
+            (:A, :B) => POSITIVE,
+            (:B, :D) => POSITIVE,
+            (:A, :C) => POSITIVE,
+            (:C, :D) => POSITIVE,
+        ]
+    )
     return lib
 end
 
@@ -422,8 +482,12 @@ julia> nfactors(motif(:predator_prey)), nlinks(motif(:predator_prey))
 """
 function motif(name::Symbol)
     haskey(MOTIF_LIBRARY, name) ||
-        throw(ArgumentError("no motif named $(repr(name)); the library has " *
-                            "$(motif_names())."))
+        throw(
+        ArgumentError(
+            "no motif named $(repr(name)); the library has " *
+                "$(motif_names())."
+        )
+    )
     return coarsen(MOTIF_LIBRARY[name], identity)
 end
 
@@ -452,8 +516,10 @@ struct MotifCount
 end
 
 function Base.show(io::IO, c::MotifCount)
-    print(io, c.key, "  in ", c.support, " diagram", c.support == 1 ? "" : "s", ", ",
-          c.occurrences, " time", c.occurrences == 1 ? "" : "s")
+    print(
+        io, c.key, "  in ", c.support, " diagram", c.support == 1 ? "" : "s", ", ",
+        c.occurrences, " time", c.occurrences == 1 ? "" : "s"
+    )
     return nothing
 end
 
@@ -489,8 +555,10 @@ function _induced_subdiagram(cld::AbstractCausalLoopDiagram, idx::Vector{Int})
         s = _link_source(cld, l)
         t = _link_target(cld, l)
         if s in keep && t in keep
-            add_link!(out, names[s], names[t], _link_polarity(cld, l);
-                      delay=_link_delay(cld, l))
+            add_link!(
+                out, names[s], names[t], _link_polarity(cld, l);
+                delay = _link_delay(cld, l)
+            )
         end
     end
     return out
@@ -565,8 +633,10 @@ function _named_diagrams(diagrams::AbstractVector{<:Pair})
 end
 
 function _named_diagrams(diagrams::AbstractVector)
-    return [(Symbol("d", i), d)
-            for (i, d) in enumerate(diagrams)]
+    return [
+        (Symbol("d", i), d)
+            for (i, d) in enumerate(diagrams)
+    ]
 end
 
 """
@@ -607,23 +677,25 @@ julia> only(motif_census([:a => a, :b => b]; size=2))
 2: A+>B B->A  in 2 diagrams, 2 times
 ```
 """
-function motif_census(diagrams; size::Integer, match_delay::Bool=false,
-                      connected::Bool=true)
+function motif_census(
+        diagrams; size::Integer, match_delay::Bool = false,
+        connected::Bool = true
+    )
     k = Int(size)
     k >= 1 || throw(ArgumentError("a motif has at least one factor; got size = $(size)"))
     named = _named_diagrams(diagrams)
     order = String[]
-    shapes = Dict{String,CausalLoopDiagram}()
-    counts = Dict{String,Int}()
-    support = Dict{String,Vector{Symbol}}()
+    shapes = Dict{String, CausalLoopDiagram}()
+    counts = Dict{String, Int}()
+    support = Dict{String, Vector{Symbol}}()
     for (name, cld) in named
         for idx in _combinations(nfactors(cld), k)
             sub = _induced_subdiagram(cld, idx)
             connected && !_is_connected(sub) && continue
-            key = motif_key(sub; match_delay=match_delay)
+            key = motif_key(sub; match_delay = match_delay)
             if !haskey(counts, key)
                 push!(order, key)
-                shapes[key] = canonical_motif(sub; match_delay=match_delay)
+                shapes[key] = canonical_motif(sub; match_delay = match_delay)
                 counts[key] = 0
                 support[key] = Symbol[]
             end
@@ -631,8 +703,10 @@ function motif_census(diagrams; size::Integer, match_delay::Bool=false,
             name in support[key] || push!(support[key], name)
         end
     end
-    out = [MotifCount(key, shapes[key], length(support[key]), counts[key], support[key])
-           for key in order]
-    sort!(out; by=c -> (-c.support, -c.occurrences, c.key))
+    out = [
+        MotifCount(key, shapes[key], length(support[key]), counts[key], support[key])
+            for key in order
+    ]
+    sort!(out; by = c -> (-c.support, -c.occurrences, c.key))
     return out
 end

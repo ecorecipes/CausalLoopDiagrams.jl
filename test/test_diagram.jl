@@ -3,11 +3,15 @@
 # links and self-links).
 
 @testset "diagram" begin
-    sketch = causal_loop_diagram([(:Inoculum, :Infection) => POSITIVE,
-                                  (:Infection, :Defoliation) => POSITIVE,
-                                  (:Defoliation, :Vigour) => NEGATIVE,
-                                  delayed((:Vigour, :Infection) => NEGATIVE),
-                                  delayed((:Infection, :Inoculum) => POSITIVE)])
+    sketch = causal_loop_diagram(
+        [
+            (:Inoculum, :Infection) => POSITIVE,
+            (:Infection, :Defoliation) => POSITIVE,
+            (:Defoliation, :Vigour) => NEGATIVE,
+            delayed((:Vigour, :Infection) => NEGATIVE),
+            delayed((:Infection, :Inoculum) => POSITIVE),
+        ]
+    )
 
     @testset "factors come in the order they are first mentioned" begin
         @test nfactors(sketch) == 4
@@ -20,8 +24,10 @@
     end
 
     @testset "a leading factors list fixes the order and admits isolated factors" begin
-        with_order = causal_loop_diagram([(:B, :A) => POSITIVE];
-                                         factors=[:A, :B, :Spectator])
+        with_order = causal_loop_diagram(
+            [(:B, :A) => POSITIVE];
+            factors = [:A, :B, :Spectator]
+        )
         @test factor_names(with_order) == [:A, :B, :Spectator]
         @test nlinks(with_order) == 1
     end
@@ -38,20 +44,30 @@
         @test link_polarity(sketch, :Infection, :Vigour) === NO_EFFECT
         rows = link_table(sketch)
         @test length(rows) == 5
-        @test first(rows) == (source=:Inoculum, target=:Infection, polarity=POSITIVE,
-                              delay=false)
+        @test first(rows) == (
+            source = :Inoculum, target = :Infection, polarity = POSITIVE,
+            delay = false,
+        )
         @test count(r -> r.delay, rows) == 2
     end
 
     @testset "parallel links are kept and summed on reading" begin
-        two_ways = causal_loop_diagram([(:Nitrogen, :Growth) => POSITIVE,
-                                        (:Nitrogen, :Growth) => NEGATIVE])
+        two_ways = causal_loop_diagram(
+            [
+                (:Nitrogen, :Growth) => POSITIVE,
+                (:Nitrogen, :Growth) => NEGATIVE,
+            ]
+        )
         @test nlinks(two_ways) == 2
         @test nfactors(two_ways) == 2
         # Two pathways that disagree: the diagram says so and says no more.
         @test link_polarity(two_ways, :Nitrogen, :Growth) === INDETERMINATE
-        agreeing = causal_loop_diagram([(:Nitrogen, :Growth) => POSITIVE,
-                                        (:Nitrogen, :Growth) => POSITIVE])
+        agreeing = causal_loop_diagram(
+            [
+                (:Nitrogen, :Growth) => POSITIVE,
+                (:Nitrogen, :Growth) => POSITIVE,
+            ]
+        )
         @test link_polarity(agreeing, :Nitrogen, :Growth) === POSITIVE
     end
 
@@ -68,7 +84,7 @@
         add_factor!(built, :Inoculum)                 # idempotent
         @test nfactors(built) == 1
         add_link!(built, :Inoculum, :Infection, POSITIVE)
-        add_link!(built, link(:Infection, :Inoculum, POSITIVE; delay=true))
+        add_link!(built, link(:Infection, :Inoculum, POSITIVE; delay = true))
         @test factor_names(built) == [:Inoculum, :Infection]
         @test link_delay(built, :Infection, :Inoculum)
     end

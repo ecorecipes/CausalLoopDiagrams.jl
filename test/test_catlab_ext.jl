@@ -12,11 +12,15 @@
         @test :Link in sch.obs
 
         # Preserves factor order, parallel links, self-links, polarities, and delays
-        cld = causal_loop_diagram([(:A, :B) => POSITIVE,
-                                   delayed((:A, :B) => NEGATIVE),
-                                   (:B, :B) => NONNEGATIVE,
-                                   delayed((:B, :A) => INDETERMINATE)];
-                                  factors=[:Isolated, :A, :B])
+        cld = causal_loop_diagram(
+            [
+                (:A, :B) => POSITIVE,
+                delayed((:A, :B) => NEGATIVE),
+                (:B, :B) => NONNEGATIVE,
+                delayed((:B, :A) => INDETERMINATE),
+            ];
+            factors = [:Isolated, :A, :B]
+        )
         ac = to_acset(cld)
         @test ac isa ext.CausalLoopACSet
         @test nfactors(ac) == nfactors(cld) == 3
@@ -30,10 +34,14 @@
 
     @testset "Catlab pushout, coproduct, and homology agreement" begin
         # Sequential composition via Catlab pushout + Catlab.compose
-        a = open_cld(causal_loop_diagram([(:X, :Y) => POSITIVE]); inputs=[:X],
-                     outputs=[:Y])
-        b = open_cld(causal_loop_diagram([(:Y, :Z) => NEGATIVE]); inputs=[:Y],
-                     outputs=[:Z])
+        a = open_cld(
+            causal_loop_diagram([(:X, :Y) => POSITIVE]); inputs = [:X],
+            outputs = [:Y]
+        )
+        b = open_cld(
+            causal_loop_diagram([(:Y, :Z) => NEGATIVE]); inputs = [:Y],
+            outputs = [:Z]
+        )
         comp_cat, cocone = compose_open_catlab(a, b)
         comp_core = compose_open(a, b)
         @test Catlab.apex(comp_cat) == apex(comp_core)
@@ -47,20 +55,32 @@
         @test Catlab.CategoricalAlgebra.is_natural(cocone.left_leg)
         @test Catlab.CategoricalAlgebra.is_natural(cocone.right_leg)
         cat = Catlab.CategoricalAlgebra.infer_acset_cat(cocone.interface)
-        lhs = Catlab.CategoricalAlgebra.force(Catlab.CategoricalAlgebra.compose[cat](cocone.span_left,
-                                                                                     cocone.left_leg))
-        rhs = Catlab.CategoricalAlgebra.force(Catlab.CategoricalAlgebra.compose[cat](cocone.span_right,
-                                                                                     cocone.right_leg))
+        lhs = Catlab.CategoricalAlgebra.force(
+            Catlab.CategoricalAlgebra.compose[cat](
+                cocone.span_left,
+                cocone.left_leg
+            )
+        )
+        rhs = Catlab.CategoricalAlgebra.force(
+            Catlab.CategoricalAlgebra.compose[cat](
+                cocone.span_right,
+                cocone.right_leg
+            )
+        )
         @test lhs == rhs
         @test collect(lhs[:Factor]) == collect(rhs[:Factor])
 
         # Feedback coupling via Catlab pushout (`glue_open_catlab`) and homology agreement
-        subA = open_cld(causal_loop_diagram([(:Prey, :Predator) => POSITIVE]);
-                        inputs=[:Prey], outputs=[:Predator])
-        subB = open_cld(causal_loop_diagram([delayed((:Predator, :Prey) => NEGATIVE)]);
-                        inputs=[:Predator], outputs=[:Prey])
-        fb_cat, fb_cocone = glue_open_catlab(subA, subB; along=[:Prey, :Predator])
-        fb_core = compose_open(subA, subB; shared=[:Prey, :Predator])
+        subA = open_cld(
+            causal_loop_diagram([(:Prey, :Predator) => POSITIVE]);
+            inputs = [:Prey], outputs = [:Predator]
+        )
+        subB = open_cld(
+            causal_loop_diagram([delayed((:Predator, :Prey) => NEGATIVE)]);
+            inputs = [:Predator], outputs = [:Prey]
+        )
+        fb_cat, fb_cocone = glue_open_catlab(subA, subB; along = [:Prey, :Predator])
+        fb_core = compose_open(subA, subB; shared = [:Prey, :Predator])
         @test nfactors(apex(fb_cat)) == nfactors(apex(fb_core)) == 2
         @test nlinks(apex(fb_cat)) == nlinks(apex(fb_core)) == 2
         @test nfactors(fb_cocone.interface) == 2
@@ -73,20 +93,26 @@
         @test only(rep_cat.emergent_loops).factors == only(rep_core.emergent_loops).factors
 
         # Renaming glue via Catlab pushout
-        c = open_cld(causal_loop_diagram([(:W, :Z) => POSITIVE]); inputs=[:W],
-                     outputs=[:Z])
-        ren_cat, ren_cocone = glue_open_catlab(a, c; along=[:Y => :W])
-        ren_core = glue_open(a, c; along=[:Y => :W])
+        c = open_cld(
+            causal_loop_diagram([(:W, :Z) => POSITIVE]); inputs = [:W],
+            outputs = [:Z]
+        )
+        ren_cat, ren_cocone = glue_open_catlab(a, c; along = [:Y => :W])
+        ren_core = glue_open(a, c; along = [:Y => :W])
         @test factor_names(apex(ren_cat)) == factor_names(apex(ren_core))
         @test polarity_matrix(apex(ren_cat)) == polarity_matrix(apex(ren_core))
         @test Catlab.CategoricalAlgebra.is_natural(ren_cocone.left_leg)
         @test Catlab.CategoricalAlgebra.is_natural(ren_cocone.right_leg)
 
         # Coproduct via Catlab.otimes and otimes_open_catlab
-        p1 = open_cld(causal_loop_diagram([(:A, :B) => POSITIVE]); inputs=[:A],
-                      outputs=[:B])
-        p2 = open_cld(causal_loop_diagram([(:C, :D) => NEGATIVE]); inputs=[:C],
-                      outputs=[:D])
+        p1 = open_cld(
+            causal_loop_diagram([(:A, :B) => POSITIVE]); inputs = [:A],
+            outputs = [:B]
+        )
+        p2 = open_cld(
+            causal_loop_diagram([(:C, :D) => NEGATIVE]); inputs = [:C],
+            outputs = [:D]
+        )
         t_cat, t_cocone = otimes_open_catlab(p1, p2)
         t_core = otimes_open(p1, p2)
         @test Catlab.otimes(p1, p2) == t_cat

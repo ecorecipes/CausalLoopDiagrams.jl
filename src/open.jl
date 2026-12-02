@@ -30,9 +30,11 @@ struct OpenCausalLoopDiagram
     inputs::Vector{Symbol}
     outputs::Vector{Symbol}
 
-    function OpenCausalLoopDiagram(apex::CausalLoopDiagram,
-                                   inputs::AbstractVector{Symbol},
-                                   outputs::AbstractVector{Symbol})
+    function OpenCausalLoopDiagram(
+            apex::CausalLoopDiagram,
+            inputs::AbstractVector{Symbol},
+            outputs::AbstractVector{Symbol}
+        )
         ins = collect(Symbol, inputs)
         outs = collect(Symbol, outputs)
         for v in ins
@@ -52,19 +54,25 @@ function Base.:(==)(a::OpenCausalLoopDiagram, b::OpenCausalLoopDiagram)
 end
 
 function Base.show(io::IO, o::OpenCausalLoopDiagram)
-    print(io, "OpenCausalLoopDiagram(", nfactors(o.apex), " factors, ", nlinks(o.apex),
-          " links; inputs=", o.inputs, ", outputs=", o.outputs, ")")
+    print(
+        io, "OpenCausalLoopDiagram(", nfactors(o.apex), " factors, ", nlinks(o.apex),
+        " links; inputs=", o.inputs, ", outputs=", o.outputs, ")"
+    )
     return nothing
 end
 
 function Base.show(io::IO, ::MIME"text/plain", o::OpenCausalLoopDiagram)
-    println(io, "OpenCausalLoopDiagram with ", nfactors(o.apex), " factors and ",
-            nlinks(o.apex), " links")
+    println(
+        io, "OpenCausalLoopDiagram with ", nfactors(o.apex), " factors and ",
+        nlinks(o.apex), " links"
+    )
     println(io, "  inputs:  ", o.inputs)
     println(io, "  outputs: ", o.outputs)
     for row in link_table(o.apex)
-        println(io, "  ", row.source, " -(", polarity_symbol(row.polarity), ")-> ",
-                row.target, row.delay ? "  (delayed)" : "")
+        println(
+            io, "  ", row.source, " -(", polarity_symbol(row.polarity), ")-> ",
+            row.target, row.delay ? "  (delayed)" : ""
+        )
     end
     return nothing
 end
@@ -77,17 +85,21 @@ Wrap a causal loop diagram as an [`OpenCausalLoopDiagram`](@ref) with the declar
 and `outputs` interface variables. All named interface variables must exist in `cld`, and
 `inputs` must be unique.
 """
-function open_cld(cld::AbstractCausalLoopDiagram;
-                  inputs::AbstractVector{Symbol}=Symbol[],
-                  outputs::AbstractVector{Symbol}=Symbol[])
-    ap = cld isa CausalLoopDiagram ? cld : coarsen(cld, identity; combine=false)
+function open_cld(
+        cld::AbstractCausalLoopDiagram;
+        inputs::AbstractVector{Symbol} = Symbol[],
+        outputs::AbstractVector{Symbol} = Symbol[]
+    )
+    ap = cld isa CausalLoopDiagram ? cld : coarsen(cld, identity; combine = false)
     return OpenCausalLoopDiagram(ap, inputs, outputs)
 end
 
-function open_cld(cld::AbstractCausalLoopDiagram,
-                  inputs::AbstractVector{Symbol},
-                  outputs::AbstractVector{Symbol})
-    return open_cld(cld; inputs=inputs, outputs=outputs)
+function open_cld(
+        cld::AbstractCausalLoopDiagram,
+        inputs::AbstractVector{Symbol},
+        outputs::AbstractVector{Symbol}
+    )
+    return open_cld(cld; inputs = inputs, outputs = outputs)
 end
 
 """
@@ -137,12 +149,16 @@ interface_variables(o::OpenCausalLoopDiagram) = unique(vcat(o.inputs, o.outputs)
 # and `b`. When `shared === nothing`, performs strict sequential alignment
 # `outputs(a) == inputs(b)`.
 function _parse_shared_pairs(a::OpenCausalLoopDiagram, b::OpenCausalLoopDiagram, shared)
-    pairs = Pair{Symbol,Symbol}[]
+    pairs = Pair{Symbol, Symbol}[]
     if shared === nothing
         a.outputs == b.inputs ||
-            throw(ArgumentError("cannot sequentially compose OpenCausalLoopDiagrams: " *
-                                "outputs(a) = $(a.outputs) does not match " *
-                                "inputs(b) = $(b.inputs). Align interfaces or pass `shared`."))
+            throw(
+            ArgumentError(
+                "cannot sequentially compose OpenCausalLoopDiagrams: " *
+                    "outputs(a) = $(a.outputs) does not match " *
+                    "inputs(b) = $(b.inputs). Align interfaces or pass `shared`."
+            )
+        )
         for v in a.outputs
             push!(pairs, v => v)
         end
@@ -150,11 +166,15 @@ function _parse_shared_pairs(a::OpenCausalLoopDiagram, b::OpenCausalLoopDiagram,
         for item in shared
             if item isa Symbol
                 push!(pairs, item => item)
-            elseif item isa Pair{Symbol,Symbol}
+            elseif item isa Pair{Symbol, Symbol}
                 push!(pairs, item)
             else
-                throw(ArgumentError("shared interface entries must be Symbol or " *
-                                    "Pair{Symbol,Symbol}; got $(typeof(item))."))
+                throw(
+                    ArgumentError(
+                        "shared interface entries must be Symbol or " *
+                            "Pair{Symbol,Symbol}; got $(typeof(item))."
+                    )
+                )
             end
         end
     end
@@ -177,22 +197,32 @@ function _parse_shared_pairs(a::OpenCausalLoopDiagram, b::OpenCausalLoopDiagram,
     for f in names_b
         f in seen_b && continue
         f in names_a &&
-            throw(ArgumentError("unglued factor $(repr(f)) appears in both diagrams; " *
-                                "include it in `shared` or rename it with `coarsen` first."))
+            throw(
+            ArgumentError(
+                "unglued factor $(repr(f)) appears in both diagrams; " *
+                    "include it in `shared` or rename it with `coarsen` first."
+            )
+        )
     end
     for (va, vb) in pairs
         va == vb && continue
         va in names_b && !(va in seen_b) &&
-            throw(ArgumentError("gluing $(repr(va)) => $(repr(vb)) clashes with unglued " *
-                                "factor $(repr(va)) in the second diagram."))
+            throw(
+            ArgumentError(
+                "gluing $(repr(va)) => $(repr(vb)) clashes with unglued " *
+                    "factor $(repr(va)) in the second diagram."
+            )
+        )
     end
     return pairs
 end
 
 # Compute surviving `(new_inputs, new_outputs)` after gluing `a` and `b` along `pairs`.
-function _composite_interface(a::OpenCausalLoopDiagram, b::OpenCausalLoopDiagram,
-                              pairs::Vector{Pair{Symbol,Symbol}})
-    b_to_a = Dict{Symbol,Symbol}(vb => va for (va, vb) in pairs)
+function _composite_interface(
+        a::OpenCausalLoopDiagram, b::OpenCausalLoopDiagram,
+        pairs::Vector{Pair{Symbol, Symbol}}
+    )
+    b_to_a = Dict{Symbol, Symbol}(vb => va for (va, vb) in pairs)
     rename_b(v) = get(b_to_a, v, v)
     out_a_set = Set(a.outputs)
     in_a_set = Set(a.inputs)
@@ -219,12 +249,20 @@ function _composite_interface(a::OpenCausalLoopDiagram, b::OpenCausalLoopDiagram
         end
     end
 
-    new_inputs = unique(vcat([v for v in a.inputs if !(v in closed_a_in)],
-                             [rename_b(v) for v in b.inputs if !(v in satisfied_b_in)]))
-    new_outputs = vcat([v for v in a.outputs if !(v in consumed_a_out)],
-                       [rename_b(v)
-                        for v in b.outputs
-                        if !(v in closed_b_out) && !(v in merged_b_out)])
+    new_inputs = unique(
+        vcat(
+            [v for v in a.inputs if !(v in closed_a_in)],
+            [rename_b(v) for v in b.inputs if !(v in satisfied_b_in)]
+        )
+    )
+    new_outputs = vcat(
+        [v for v in a.outputs if !(v in consumed_a_out)],
+        [
+            rename_b(v)
+                for v in b.outputs
+                if !(v in closed_b_out) && !(v in merged_b_out)
+        ]
+    )
     return new_inputs, new_outputs
 end
 
@@ -249,9 +287,9 @@ This implementation is Catlab-free (ADR 0009); when `Catlab` is loaded,
 [`compose_open_catlab`](@ref) and `Catlab.compose` perform the same pushout via
 `Catlab.CategoricalAlgebra.pushout` and also expose the pushout cocone.
 """
-function compose_open(a::OpenCausalLoopDiagram, b::OpenCausalLoopDiagram; shared=nothing)
+function compose_open(a::OpenCausalLoopDiagram, b::OpenCausalLoopDiagram; shared = nothing)
     pairs = _parse_shared_pairs(a, b, shared)
-    b_to_a = Dict{Symbol,Symbol}(vb => va for (va, vb) in pairs)
+    b_to_a = Dict{Symbol, Symbol}(vb => va for (va, vb) in pairs)
     rename_b(v) = get(b_to_a, v, v)
 
     out = CausalLoopDiagram()
@@ -262,11 +300,13 @@ function compose_open(a::OpenCausalLoopDiagram, b::OpenCausalLoopDiagram; shared
         add_factor!(out, rename_b(f))
     end
     for row in link_table(a.apex)
-        add_link!(out, row.source, row.target, row.polarity; delay=row.delay)
+        add_link!(out, row.source, row.target, row.polarity; delay = row.delay)
     end
     for row in link_table(b.apex)
-        add_link!(out, rename_b(row.source), rename_b(row.target), row.polarity;
-                  delay=row.delay)
+        add_link!(
+            out, rename_b(row.source), rename_b(row.target), row.polarity;
+            delay = row.delay
+        )
     end
     new_inputs, new_outputs = _composite_interface(a, b, pairs)
     return OpenCausalLoopDiagram(out, new_inputs, new_outputs)
@@ -280,7 +320,7 @@ Glue two open causal loop diagrams along explicit shared interface factors `alon
 vector of `Symbol`s or `va => vb` pairs). Equivalent to `compose_open(a, b; shared=along)`.
 """
 function glue_open(a::OpenCausalLoopDiagram, b::OpenCausalLoopDiagram; along)
-    return compose_open(a, b; shared=along)
+    return compose_open(a, b; shared = along)
 end
 
 """
@@ -296,9 +336,13 @@ Catlab-free (ADR 0009); when `Catlab` is loaded, [`otimes_open_catlab`](@ref) an
 function otimes_open(a::OpenCausalLoopDiagram, b::OpenCausalLoopDiagram)
     overlap = intersect(factor_names(a.apex), factor_names(b.apex))
     isempty(overlap) ||
-        throw(ArgumentError("otimes_open requires disjoint factor names; overlapping " *
-                            "factors: $(overlap). Rename one diagram with `coarsen` first."))
-    return compose_open(a, b; shared=Symbol[])
+        throw(
+        ArgumentError(
+            "otimes_open requires disjoint factor names; overlapping " *
+                "factors: $(overlap). Rename one diagram with `coarsen` first."
+        )
+    )
+    return compose_open(a, b; shared = Symbol[])
 end
 
 # Catlab weak-extension entry points (implemented in `ext/CausalLoopDiagramsCatlabExt.jl`)
@@ -307,9 +351,13 @@ end
 function _require_catlab_ext(fn::Symbol)
     ext = Base.get_extension(CausalLoopDiagrams, :CausalLoopDiagramsCatlabExt)
     ext === nothing &&
-        throw(ArgumentError("$(fn) requires Catlab to be loaded (run `using Catlab`). " *
-                            "For Catlab-free composition, use `compose_open`, `glue_open` " *
-                            "or `otimes_open`."))
+        throw(
+        ArgumentError(
+            "$(fn) requires Catlab to be loaded (run `using Catlab`). " *
+                "For Catlab-free composition, use `compose_open`, `glue_open` " *
+                "or `otimes_open`."
+        )
+    )
     return ext
 end
 
@@ -368,10 +416,12 @@ Returns `(composite::OpenCausalLoopDiagram, cocone)`, where `cocone` is a named 
 `(; colimit, interface, span_left, span_right, left_leg, right_leg)` exposing the Catlab
 pushout diagram and its ACSet transformation legs.
 """
-function compose_open_catlab(a::OpenCausalLoopDiagram, b::OpenCausalLoopDiagram;
-                             shared=nothing)
+function compose_open_catlab(
+        a::OpenCausalLoopDiagram, b::OpenCausalLoopDiagram;
+        shared = nothing
+    )
     ext = _require_catlab_ext(:compose_open_catlab)
-    return ext._compose_open_catlab(a, b; shared=shared)
+    return ext._compose_open_catlab(a, b; shared = shared)
 end
 
 """
@@ -383,7 +433,7 @@ Glue two open causal loop diagrams along `along` via a genuine Catlab ACSet push
 """
 function glue_open_catlab(a::OpenCausalLoopDiagram, b::OpenCausalLoopDiagram; along)
     ext = _require_catlab_ext(:glue_open_catlab)
-    return ext._compose_open_catlab(a, b; shared=along)
+    return ext._compose_open_catlab(a, b; shared = along)
 end
 
 """
@@ -427,29 +477,43 @@ internal factors of `sub` clash with surviving factors of `cld`, if incoming/out
 links cannot be rewired due to empty interface feet, or if `in_map`/`out_map` reference
 factors outside `inputs(sub)`/`outputs(sub)`.
 """
-function refine_variable(cld::AbstractCausalLoopDiagram, var::Symbol,
-                         sub::OpenCausalLoopDiagram;
-                         in_map::Union{Nothing,AbstractDict{Symbol,Symbol}}=nothing,
-                         out_map::Union{Nothing,AbstractDict{Symbol,Symbol}}=nothing)
+function refine_variable(
+        cld::AbstractCausalLoopDiagram, var::Symbol,
+        sub::OpenCausalLoopDiagram;
+        in_map::Union{Nothing, AbstractDict{Symbol, Symbol}} = nothing,
+        out_map::Union{Nothing, AbstractDict{Symbol, Symbol}} = nothing
+    )
     has_factor(cld, var) || throw(UnknownFactorError(var, factor_names(cld)))
     surviving = Set(f for f in factor_names(cld) if f !== var)
     for f in factor_names(sub.apex)
         f in surviving &&
-            throw(ArgumentError("refinement subsystem factor $(repr(f)) clashes with " *
-                                "surviving host factor $(repr(f))."))
+            throw(
+            ArgumentError(
+                "refinement subsystem factor $(repr(f)) clashes with " *
+                    "surviving host factor $(repr(f))."
+            )
+        )
     end
     if in_map !== nothing
         for (src, dst) in in_map
             dst in sub.inputs ||
-                throw(ArgumentError("in_map[$(repr(src))] = $(repr(dst)) is not in " *
-                                    "inputs(sub) = $(sub.inputs)."))
+                throw(
+                ArgumentError(
+                    "in_map[$(repr(src))] = $(repr(dst)) is not in " *
+                        "inputs(sub) = $(sub.inputs)."
+                )
+            )
         end
     end
     if out_map !== nothing
         for (dst, src) in out_map
             src in sub.outputs ||
-                throw(ArgumentError("out_map[$(repr(dst))] = $(repr(src)) is not in " *
-                                    "outputs(sub) = $(sub.outputs)."))
+                throw(
+                ArgumentError(
+                    "out_map[$(repr(dst))] = $(repr(src)) is not in " *
+                        "outputs(sub) = $(sub.outputs)."
+                )
+            )
         end
     end
 
@@ -457,11 +521,19 @@ function refine_variable(cld::AbstractCausalLoopDiagram, var::Symbol,
     has_in = any(r -> r.target === var, rows)
     has_out = any(r -> r.source === var, rows)
     has_in && isempty(sub.inputs) &&
-        throw(ArgumentError("cannot rewire incoming links to $(repr(var)): refinement " *
-                            "subsystem has no inputs."))
+        throw(
+        ArgumentError(
+            "cannot rewire incoming links to $(repr(var)): refinement " *
+                "subsystem has no inputs."
+        )
+    )
     has_out && isempty(sub.outputs) &&
-        throw(ArgumentError("cannot rewire outgoing links from $(repr(var)): refinement " *
-                            "subsystem has no outputs."))
+        throw(
+        ArgumentError(
+            "cannot rewire outgoing links from $(repr(var)): refinement " *
+                "subsystem has no outputs."
+        )
+    )
 
     out = CausalLoopDiagram()
     for f in factor_names(cld)
@@ -474,35 +546,37 @@ function refine_variable(cld::AbstractCausalLoopDiagram, var::Symbol,
         end
     end
     for row in link_table(sub.apex)
-        add_link!(out, row.source, row.target, row.polarity; delay=row.delay)
+        add_link!(out, row.source, row.target, row.polarity; delay = row.delay)
     end
     for row in rows
         if row.source !== var && row.target !== var
-            add_link!(out, row.source, row.target, row.polarity; delay=row.delay)
+            add_link!(out, row.source, row.target, row.polarity; delay = row.delay)
         elseif row.source !== var && row.target === var
             targets = (in_map !== nothing && haskey(in_map, row.source)) ?
-                      [in_map[row.source]] : sub.inputs
+                [in_map[row.source]] : sub.inputs
             for t in targets
-                add_link!(out, row.source, t, row.polarity; delay=row.delay)
+                add_link!(out, row.source, t, row.polarity; delay = row.delay)
             end
         elseif row.source === var && row.target !== var
             sources = (out_map !== nothing && haskey(out_map, row.target)) ?
-                      [out_map[row.target]] : sub.outputs
+                [out_map[row.target]] : sub.outputs
             for s in sources
-                add_link!(out, s, row.target, row.polarity; delay=row.delay)
+                add_link!(out, s, row.target, row.polarity; delay = row.delay)
             end
         else
             # Self-link var -> var rewires outputs(sub) back to inputs(sub).
             for s in sub.outputs, t in sub.inputs
-                add_link!(out, s, t, row.polarity; delay=row.delay)
+                add_link!(out, s, t, row.polarity; delay = row.delay)
             end
         end
     end
     return out
 end
 
-function refine_variable(cld::AbstractCausalLoopDiagram,
-                         sub::Pair{Symbol,OpenCausalLoopDiagram}; kwargs...)
+function refine_variable(
+        cld::AbstractCausalLoopDiagram,
+        sub::Pair{Symbol, OpenCausalLoopDiagram}; kwargs...
+    )
     return refine_variable(cld, first(sub), last(sub); kwargs...)
 end
 
@@ -563,26 +637,28 @@ betti1(o::OpenCausalLoopDiagram) = betti1(o.apex)
 # composite's link multiplicity (as in pushout / coproduct composition), each component
 # link receives a disjoint edge slot; when components overlap on shared edges (as in
 # overlapping subdiagrams), shared links map to the same composite edge slot.
-function _component_edge_maps(composite::AbstractCausalLoopDiagram,
-                              components::AbstractVector{<:AbstractCausalLoopDiagram})
-    Sig = Tuple{Symbol,Symbol,Polarity,Bool}
-    comp_slots = Dict{Sig,Vector{Int}}()
+function _component_edge_maps(
+        composite::AbstractCausalLoopDiagram,
+        components::AbstractVector{<:AbstractCausalLoopDiagram}
+    )
+    Sig = Tuple{Symbol, Symbol, Polarity, Bool}
+    comp_slots = Dict{Sig, Vector{Int}}()
     for (idx, row) in enumerate(link_table(composite))
         sig = (row.source, row.target, row.polarity, row.delay)
         push!(get!(comp_slots, sig, Int[]), idx)
     end
-    total_counts = Dict{Sig,Int}()
+    total_counts = Dict{Sig, Int}()
     for c in components
         for row in link_table(c)
             sig = (row.source, row.target, row.polarity, row.delay)
             total_counts[sig] = get(total_counts, sig, 0) + 1
         end
     end
-    next_disjoint = Dict{Sig,Int}(sig => 1 for sig in keys(comp_slots))
+    next_disjoint = Dict{Sig, Int}(sig => 1 for sig in keys(comp_slots))
     next_extra = nlinks(composite) + 1
     maps = Vector{Vector{Int}}(undef, length(components))
     for (ci, c) in enumerate(components)
-        local_seen = Dict{Sig,Int}()
+        local_seen = Dict{Sig, Int}()
         emap = Int[]
         for row in link_table(c)
             sig = (row.source, row.target, row.polarity, row.delay)
@@ -606,15 +682,17 @@ function _component_edge_maps(composite::AbstractCausalLoopDiagram,
 end
 
 # Spanning-forest fundamental cycle basis of `c`, embedded into `Q^ncols` via `emap`.
-function _fundamental_cycle_rows(c::AbstractCausalLoopDiagram, emap::Vector{Int},
-                                 ncols::Int)
+function _fundamental_cycle_rows(
+        c::AbstractCausalLoopDiagram, emap::Vector{Int},
+        ncols::Int
+    )
     n = nfactors(c)
     m = nlinks(c)
     rows = Vector{Vector{Rational{BigInt}}}()
     m == 0 && return rows
     # Undirected adjacency storing (neighbour, link_id, dir), where dir = +1 if link runs
     # u -> v and -1 if link runs v -> u.
-    adj = [Tuple{Int,Int,Int}[] for _ in 1:n]
+    adj = [Tuple{Int, Int, Int}[] for _ in 1:n]
     for l in 1:m
         u = _link_source(c, l)
         v = _link_target(c, l)
@@ -753,22 +831,28 @@ struct EmergentFeedbackReport
 end
 
 function Base.show(io::IO, r::EmergentFeedbackReport)
-    print(io, "EmergentFeedbackReport(", length(r.emergent_loops), " emergent / ",
-          length(r.total_loops), " total loops, emergent_betti1=", r.emergent_betti1, ")")
+    print(
+        io, "EmergentFeedbackReport(", length(r.emergent_loops), " emergent / ",
+        length(r.total_loops), " total loops, emergent_betti1=", r.emergent_betti1, ")"
+    )
     return nothing
 end
 
 function Base.show(io::IO, ::MIME"text/plain", r::EmergentFeedbackReport)
     println(io, "EmergentFeedbackReport:")
-    println(io, "  loops: ", length(r.total_loops), " total (",
-            length(r.component_loops), " component, ", length(r.emergent_loops),
-            " emergent: ", length(r.reinforcing_emergent), " reinforcing, ",
-            length(r.balancing_emergent), " balancing, ",
-            length(r.ambiguous_emergent), " ambiguous)")
-    println(io, "  homology: β₁(composite) = ", r.betti1_composite,
-            ", β₁(components) = ", r.betti1_components,
-            ", overlap = ", r.betti1_interface_overlap,
-            ", Δβ₁ = ", r.emergent_betti1)
+    println(
+        io, "  loops: ", length(r.total_loops), " total (",
+        length(r.component_loops), " component, ", length(r.emergent_loops),
+        " emergent: ", length(r.reinforcing_emergent), " reinforcing, ",
+        length(r.balancing_emergent), " balancing, ",
+        length(r.ambiguous_emergent), " ambiguous)"
+    )
+    println(
+        io, "  homology: β₁(composite) = ", r.betti1_composite,
+        ", β₁(components) = ", r.betti1_components,
+        ", overlap = ", r.betti1_interface_overlap,
+        ", Δβ₁ = ", r.emergent_betti1
+    )
     for l in r.emergent_loops
         println(io, "    emergent: ", l)
     end
@@ -787,10 +871,12 @@ truly emergent loops (spanning two or more components), classifies the emergent 
 polarity, and computes the exact Mayer–Vietoris Betti-number balance
 ``\\Delta\\beta_1 = \\beta_1(G_{\\text{comp}}) - \\sum_i \\beta_1(G_i) + \\text{overlap}``.
 """
-function emergent_feedback_homology(composite::AbstractCausalLoopDiagram,
-                                    components::AbstractVector{<:AbstractCausalLoopDiagram};
-                                    max_loops::Integer=1_000)
-    all_loops = loops(composite; max_loops=max_loops)
+function emergent_feedback_homology(
+        composite::AbstractCausalLoopDiagram,
+        components::AbstractVector{<:AbstractCausalLoopDiagram};
+        max_loops::Integer = 1_000
+    )
+    all_loops = loops(composite; max_loops = max_loops)
     comp_loops = Loop[]
     em_loops = Loop[]
     for l in all_loops
@@ -815,30 +901,42 @@ function emergent_feedback_homology(composite::AbstractCausalLoopDiagram,
     overlap = sum(b1_parts) - span_dim
     emergent_b1 = b1_comp - sum(b1_parts) + overlap
 
-    return EmergentFeedbackReport(all_loops, comp_loops, em_loops, reinf, bal, ambig,
-                                  b1_comp, b1_parts, overlap, emergent_b1)
+    return EmergentFeedbackReport(
+        all_loops, comp_loops, em_loops, reinf, bal, ambig,
+        b1_comp, b1_parts, overlap, emergent_b1
+    )
 end
 
-function emergent_feedback_homology(composite::AbstractCausalLoopDiagram,
-                                    a::AbstractCausalLoopDiagram,
-                                    b::AbstractCausalLoopDiagram;
-                                    max_loops::Integer=1_000)
-    return emergent_feedback_homology(composite, [a, b]; max_loops=max_loops)
+function emergent_feedback_homology(
+        composite::AbstractCausalLoopDiagram,
+        a::AbstractCausalLoopDiagram,
+        b::AbstractCausalLoopDiagram;
+        max_loops::Integer = 1_000
+    )
+    return emergent_feedback_homology(composite, [a, b]; max_loops = max_loops)
 end
 
-function emergent_feedback_homology(composite::OpenCausalLoopDiagram,
-                                    components::AbstractVector{OpenCausalLoopDiagram};
-                                    max_loops::Integer=1_000)
-    return emergent_feedback_homology(apex(composite), [apex(c) for c in components];
-                                      max_loops=max_loops)
+function emergent_feedback_homology(
+        composite::OpenCausalLoopDiagram,
+        components::AbstractVector{OpenCausalLoopDiagram};
+        max_loops::Integer = 1_000
+    )
+    return emergent_feedback_homology(
+        apex(composite), [apex(c) for c in components];
+        max_loops = max_loops
+    )
 end
 
-function emergent_feedback_homology(composite::OpenCausalLoopDiagram,
-                                    a::OpenCausalLoopDiagram,
-                                    b::OpenCausalLoopDiagram;
-                                    max_loops::Integer=1_000)
-    return emergent_feedback_homology(apex(composite), [apex(a), apex(b)];
-                                      max_loops=max_loops)
+function emergent_feedback_homology(
+        composite::OpenCausalLoopDiagram,
+        a::OpenCausalLoopDiagram,
+        b::OpenCausalLoopDiagram;
+        max_loops::Integer = 1_000
+    )
+    return emergent_feedback_homology(
+        apex(composite), [apex(a), apex(b)];
+        max_loops = max_loops
+    )
 end
 
 """
@@ -848,30 +946,42 @@ end
 Return the elementary feedback loops of `composite` that are not wholly contained in any
 single component diagram. Convenience wrapper around [`emergent_feedback_homology`](@ref).
 """
-function emergent_loops(composite::AbstractCausalLoopDiagram,
-                        components::AbstractVector{<:AbstractCausalLoopDiagram};
-                        max_loops::Integer=1_000)
-    return emergent_feedback_homology(composite, components;
-                                      max_loops=max_loops).emergent_loops
+function emergent_loops(
+        composite::AbstractCausalLoopDiagram,
+        components::AbstractVector{<:AbstractCausalLoopDiagram};
+        max_loops::Integer = 1_000
+    )
+    return emergent_feedback_homology(
+        composite, components;
+        max_loops = max_loops
+    ).emergent_loops
 end
 
-function emergent_loops(composite::AbstractCausalLoopDiagram,
-                        a::AbstractCausalLoopDiagram,
-                        b::AbstractCausalLoopDiagram;
-                        max_loops::Integer=1_000)
-    return emergent_feedback_homology(composite, a, b; max_loops=max_loops).emergent_loops
+function emergent_loops(
+        composite::AbstractCausalLoopDiagram,
+        a::AbstractCausalLoopDiagram,
+        b::AbstractCausalLoopDiagram;
+        max_loops::Integer = 1_000
+    )
+    return emergent_feedback_homology(composite, a, b; max_loops = max_loops).emergent_loops
 end
 
-function emergent_loops(composite::OpenCausalLoopDiagram,
-                        components::AbstractVector{OpenCausalLoopDiagram};
-                        max_loops::Integer=1_000)
-    return emergent_feedback_homology(composite, components;
-                                      max_loops=max_loops).emergent_loops
+function emergent_loops(
+        composite::OpenCausalLoopDiagram,
+        components::AbstractVector{OpenCausalLoopDiagram};
+        max_loops::Integer = 1_000
+    )
+    return emergent_feedback_homology(
+        composite, components;
+        max_loops = max_loops
+    ).emergent_loops
 end
 
-function emergent_loops(composite::OpenCausalLoopDiagram,
-                        a::OpenCausalLoopDiagram,
-                        b::OpenCausalLoopDiagram;
-                        max_loops::Integer=1_000)
-    return emergent_feedback_homology(composite, a, b; max_loops=max_loops).emergent_loops
+function emergent_loops(
+        composite::OpenCausalLoopDiagram,
+        a::OpenCausalLoopDiagram,
+        b::OpenCausalLoopDiagram;
+        max_loops::Integer = 1_000
+    )
+    return emergent_feedback_homology(composite, a, b; max_loops = max_loops).emergent_loops
 end

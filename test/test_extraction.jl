@@ -6,17 +6,23 @@
 # good. Both mechanisms are monotone, so neither sign is indeterminate: the disagreement
 # between the two modes is confounding, not interaction.
 function confounded_model()
-    bn = bayesnet(:Soil => [:poor, :rich], :Fertiliser => [:none, :some],
-                  :Yield => [:low, :high];
-                  mechanisms=[:Fertiliser => :Soil, :Yield => (:Soil, :Fertiliser)])
+    bn = bayesnet(
+        :Soil => [:poor, :rich], :Fertiliser => [:none, :some],
+        :Yield => [:low, :high];
+        mechanisms = [:Fertiliser => :Soil, :Yield => (:Soil, :Fertiliser)]
+    )
     yield = Array{Float64}(undef, 2, 2, 2)
     yield[1, 1, :] = [0.9, 0.1]        # poor soil, no fertiliser
     yield[1, 2, :] = [0.7, 0.3]        # poor soil, fertiliser
     yield[2, 1, :] = [0.3, 0.7]        # rich soil, no fertiliser
     yield[2, 2, :] = [0.1, 0.9]        # rich soil, fertiliser
-    return bind_cpt(BayesModel(bn),
-                    [:Soil => [0.5, 0.5], :Fertiliser => [0.1 0.9; 0.9 0.1],
-                     :Yield => yield])
+    return bind_cpt(
+        BayesModel(bn),
+        [
+            :Soil => [0.5, 0.5], :Fertiliser => [0.1 0.9; 0.9 0.1],
+            :Yield => yield,
+        ]
+    )
 end
 
 @testset "extraction" begin
@@ -35,8 +41,10 @@ end
 
     @testset "observational and structural agree where nothing is confounded" begin
         m = reference_habitat_model()
-        c = compare_diagrams(causal_loop_diagram(m),
-                             causal_loop_diagram(m; mode=:observational))
+        c = compare_diagrams(
+            causal_loop_diagram(m),
+            causal_loop_diagram(m; mode = :observational)
+        )
         @test length(c.agree) == 6
         @test isempty(c.disagree)
         @test isempty(c.only_first)
@@ -46,7 +54,7 @@ end
     @testset "and disagree exactly where it is" begin
         m = confounded_model()
         structural = causal_loop_diagram(m)
-        observational = causal_loop_diagram(m; mode=:observational)
+        observational = causal_loop_diagram(m; mode = :observational)
         @test link_polarity(structural, :Fertiliser, :Yield) === POSITIVE
         @test link_polarity(structural, :Soil, :Fertiliser) === NEGATIVE
         @test link_polarity(structural, :Soil, :Yield) === POSITIVE
@@ -55,46 +63,56 @@ end
         @test link_polarity(observational, :Fertiliser, :Yield) === NEGATIVE
         c = compare_diagrams(structural, observational)
         @test length(c.disagree) == 1
-        @test only(c.disagree) == (source=:Fertiliser, target=:Yield, first=POSITIVE,
-                                   second=NEGATIVE)
+        @test only(c.disagree) == (
+            source = :Fertiliser, target = :Yield, first = POSITIVE,
+            second = NEGATIVE,
+        )
         @test length(c.agree) == 2
     end
 
     @testset "reversed flips every link at a factor, unordered kills it" begin
         m = reference_habitat_model()
         plain = causal_loop_diagram(m)
-        flipped = causal_loop_diagram(m; reversed=[:Vegetation])
+        flipped = causal_loop_diagram(m; reversed = [:Vegetation])
         @test link_polarity(flipped, :SoilMoisture, :Vegetation) ===
-              -link_polarity(plain, :SoilMoisture, :Vegetation)
+            -link_polarity(plain, :SoilMoisture, :Vegetation)
         @test link_polarity(flipped, :Vegetation, :HabitatQuality) ===
-              -link_polarity(plain, :Vegetation, :HabitatQuality)
+            -link_polarity(plain, :Vegetation, :HabitatQuality)
         @test link_polarity(flipped, :Climate, :SoilMoisture) ===
-              link_polarity(plain, :Climate, :SoilMoisture)
+            link_polarity(plain, :Climate, :SoilMoisture)
         # Reversing both ends of a link leaves it alone, which is the sign rule.
-        both = causal_loop_diagram(m; reversed=[:SoilMoisture, :Vegetation])
+        both = causal_loop_diagram(m; reversed = [:SoilMoisture, :Vegetation])
         @test link_polarity(both, :SoilMoisture, :Vegetation) ===
-              link_polarity(plain, :SoilMoisture, :Vegetation)
-        unordered = causal_loop_diagram(m; unordered=[:Vegetation])
+            link_polarity(plain, :SoilMoisture, :Vegetation)
+        unordered = causal_loop_diagram(m; unordered = [:Vegetation])
         @test link_polarity(unordered, :SoilMoisture, :Vegetation) === INDETERMINATE
         @test link_polarity(unordered, :Vegetation, :HabitatQuality) === INDETERMINATE
         @test link_polarity(unordered, :Climate, :SoilMoisture) === POSITIVE
         # Statistical independence (NO_EFFECT) does not depend on state order and is
         # preserved even when an endpoint is declared unordered.
-        indep_bn = bayesnet(:Treatment => [:optA, :optB], :Outcome => [:lo, :hi],
-                            :Effect => [:lo, :hi];
-                            mechanisms=[:Outcome => :Treatment, :Effect => :Treatment])
-        indep_m = bind_cpt(BayesModel(indep_bn),
-                           [:Treatment => [0.5, 0.5],
-                            :Outcome => [0.3 0.7; 0.3 0.7],
-                            :Effect => [0.9 0.1; 0.2 0.8]])
-        u_indep = causal_loop_diagram(indep_m; unordered=[:Treatment])
+        indep_bn = bayesnet(
+            :Treatment => [:optA, :optB], :Outcome => [:lo, :hi],
+            :Effect => [:lo, :hi];
+            mechanisms = [:Outcome => :Treatment, :Effect => :Treatment]
+        )
+        indep_m = bind_cpt(
+            BayesModel(indep_bn),
+            [
+                :Treatment => [0.5, 0.5],
+                :Outcome => [0.3 0.7; 0.3 0.7],
+                :Effect => [0.9 0.1; 0.2 0.8],
+            ]
+        )
+        u_indep = causal_loop_diagram(indep_m; unordered = [:Treatment])
         @test link_polarity(u_indep, :Treatment, :Outcome) === NO_EFFECT
         @test link_polarity(u_indep, :Treatment, :Effect) === INDETERMINATE
     end
 
     @testset "an unknown mode is an ArgumentError" begin
-        @test_throws ArgumentError causal_loop_diagram(reference_habitat_model();
-                                                       mode=:guess)
+        @test_throws ArgumentError causal_loop_diagram(
+            reference_habitat_model();
+            mode = :guess
+        )
     end
 
     @testset "collapsing a dynamic template puts the loops back" begin
@@ -130,15 +148,17 @@ end
 
     @testset "BayesianNetworks.inputs on OpenCausalLoopDiagram" begin
         cld = causal_loop_diagram([(:X, :M) => POSITIVE, (:M, :Y) => NEGATIVE])
-        o = open_cld(cld; inputs=[:X], outputs=[:Y])
+        o = open_cld(cld; inputs = [:X], outputs = [:Y])
         @test inputs(o) == [:X]
         @test inputs(o) == input_variables(o)
     end
 
     @testset "another package's errors pass through unchanged" begin
-        @test_throws ArgumentError causal_loop_diagram(reference_habitat_model();
-                                                       mode=:sideways)
-        bn = bayesnet(:A => [:low, :high], :B => [:low, :high]; mechanisms=[:B => :A])
+        @test_throws ArgumentError causal_loop_diagram(
+            reference_habitat_model();
+            mode = :sideways
+        )
+        bn = bayesnet(:A => [:low, :high], :B => [:low, :high]; mechanisms = [:B => :A])
         @test_throws BayesianNetworks.BayesNetError causal_loop_diagram(BayesModel(bn))
     end
 
@@ -148,17 +168,21 @@ end
         @test !has_motif(motif(:common_cause), cld)
         @test count_occurrences(motif(:common_effect), cld) == 4
         @test Set(occ[:C] for occ in occurrences(motif(:common_effect), cld)) ==
-              Set([:SoilMoisture, :Vegetation])
+            Set([:SoilMoisture, :Vegetation])
         @test isempty(occurrences(motif(:predator_prey), cld))
         @test isempty(occurrences(motif(:self_reinforcing), cld))
-        @test isempty(motif_census([cld]; size=1))
+        @test isempty(motif_census([cld]; size = 1))
     end
 
     @testset "BayesianNetworks.to_graphviz rendering" begin
-        cld = causal_loop_diagram([(:Inoculum, :Infection) => POSITIVE,
-                                   (:Infection, :Defoliation) => POSITIVE,
-                                   (:Defoliation, :Vigour) => NEGATIVE,
-                                   delayed((:Vigour, :Infection) => NEGATIVE)])
+        cld = causal_loop_diagram(
+            [
+                (:Inoculum, :Infection) => POSITIVE,
+                (:Infection, :Defoliation) => POSITIVE,
+                (:Defoliation, :Vigour) => NEGATIVE,
+                delayed((:Vigour, :Infection) => NEGATIVE),
+            ]
+        )
         g = to_graphviz(cld)
         @test g isa BayesianNetworks.Graphviz.Graph
         dot = sprint(show, MIME"text/plain"(), g)
@@ -173,40 +197,68 @@ end
         @test occursin("firebrick", dot)
         @test count("dashed", dot) == 1
 
-        grey = sprint(show, MIME"text/plain"(),
-                      to_graphviz(causal_loop_diagram([(:A, :B) => NO_EFFECT,
-                                                       (:B, :C) => INDETERMINATE])))
+        grey = sprint(
+            show, MIME"text/plain"(),
+            to_graphviz(
+                causal_loop_diagram(
+                    [
+                        (:A, :B) => NO_EFFECT,
+                        (:B, :C) => INDETERMINATE,
+                    ]
+                )
+            )
+        )
         @test occursin("grey70", grey)
         @test occursin("grey40", grey)
         @test !occursin("darkgreen", grey)
 
-        weak = sprint(show, MIME"text/plain"(),
-                      to_graphviz(causal_loop_diagram([(:A, :B) => NONNEGATIVE,
-                                                       (:B, :C) => NONPOSITIVE])))
+        weak = sprint(
+            show, MIME"text/plain"(),
+            to_graphviz(
+                causal_loop_diagram(
+                    [
+                        (:A, :B) => NONNEGATIVE,
+                        (:B, :C) => NONPOSITIVE,
+                    ]
+                )
+            )
+        )
         @test occursin("mediumseagreen", weak)
         @test occursin("indianred", weak)
         @test occursin("0+", weak)
         @test occursin("0-", weak)
 
         loop = only(loops(cld))
-        marked = sprint(show, MIME"text/plain"(), to_graphviz(cld; highlight=loop))
+        marked = sprint(show, MIME"text/plain"(), to_graphviz(cld; highlight = loop))
         @test count("penwidth", marked) == loop_length(loop)
-        by_name = sprint(show, MIME"text/plain"(),
-                         to_graphviz(cld; highlight=loop.factors))
+        by_name = sprint(
+            show, MIME"text/plain"(),
+            to_graphviz(cld; highlight = loop.factors)
+        )
         @test count("penwidth", by_name) == loop_length(loop)
         @test !occursin("penwidth", dot)
 
-        named = sprint(show, MIME"text/plain"(),
-                       to_graphviz(cld; name="loops", rankdir="TB",
-                                   node_attrs=Dict(:shape => "box")))
+        named = sprint(
+            show, MIME"text/plain"(),
+            to_graphviz(
+                cld; name = "loops", rankdir = "TB",
+                node_attrs = Dict(:shape => "box")
+            )
+        )
         @test occursin("loops", named)
         @test occursin("TB", named)
         @test occursin("box", named)
 
-        boxed = sprint(show, MIME"text/plain"(),
-                       to_graphviz(cld;
-                                   groups=["Pathogen" => [:Inoculum, :Infection],
-                                           "Host" => [:Defoliation, :Vigour]]))
+        boxed = sprint(
+            show, MIME"text/plain"(),
+            to_graphviz(
+                cld;
+                groups = [
+                    "Pathogen" => [:Inoculum, :Infection],
+                    "Host" => [:Defoliation, :Vigour],
+                ]
+            )
+        )
         @test count("cluster_", boxed) == 2
         @test occursin("Pathogen", boxed)
         @test occursin("Host", boxed)
@@ -216,16 +268,22 @@ end
         @test count("->", boxed) == nlinks(cld)
         @test !occursin("cluster_", dot)
 
-        partial = sprint(show, MIME"text/plain"(),
-                         to_graphviz(cld; groups=["Pathogen" => [:Inoculum]]))
+        partial = sprint(
+            show, MIME"text/plain"(),
+            to_graphviz(cld; groups = ["Pathogen" => [:Inoculum]])
+        )
         @test count("cluster_", partial) == 1
         for name in factor_names(cld)
             @test count("label=\"$(name)\"", partial) == 1
         end
 
-        @test_throws UnknownFactorError to_graphviz(cld; groups=["x" => [:Nonesuch]])
-        @test_throws ArgumentError to_graphviz(cld;
-                                               groups=["a" => [:Inoculum],
-                                                       "b" => [:Inoculum]])
+        @test_throws UnknownFactorError to_graphviz(cld; groups = ["x" => [:Nonesuch]])
+        @test_throws ArgumentError to_graphviz(
+            cld;
+            groups = [
+                "a" => [:Inoculum],
+                "b" => [:Inoculum],
+            ]
+        )
     end
 end

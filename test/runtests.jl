@@ -11,12 +11,16 @@ using FiniteKernels
         @test !("GATlab" in loaded)
         @test !("BayesianNetworks" in loaded)
         @test !("DecisionAnalysis" in loaded)
-        @test Base.get_extension(CausalLoopDiagrams,
-                                 :CausalLoopDiagramsBayesianNetworksExt) === nothing
+        @test Base.get_extension(
+            CausalLoopDiagrams,
+            :CausalLoopDiagramsBayesianNetworksExt
+        ) === nothing
         @test Base.get_extension(CausalLoopDiagrams, :CausalLoopDiagramsCatlabExt) ===
-              nothing
-        @test Base.get_extension(CausalLoopDiagrams,
-                                 :CausalLoopDiagramsDecisionAnalysisExt) === nothing
+            nothing
+        @test Base.get_extension(
+            CausalLoopDiagrams,
+            :CausalLoopDiagramsDecisionAnalysisExt
+        ) === nothing
     end
 
     include("test_polarity.jl")
@@ -32,14 +36,17 @@ using FiniteKernels
     include("test_errors.jl")
     include("test_docstrings.jl")
     include("test_aqua.jl")
+    include("test_jet.jl")
 
     # Phase 2: CausalLoopDiagramsBayesianNetworksExt (still zero Catlab loaded)
     @eval using BayesianNetworks
     @testset "CausalLoopDiagramsBayesianNetworksExt" begin
-        @test Base.get_extension(CausalLoopDiagrams,
-                                 :CausalLoopDiagramsBayesianNetworksExt) !== nothing
+        @test Base.get_extension(
+            CausalLoopDiagrams,
+            :CausalLoopDiagramsBayesianNetworksExt
+        ) !== nothing
         @test Base.get_extension(CausalLoopDiagrams, :CausalLoopDiagramsCatlabExt) ===
-              nothing
+            nothing
         include("test_extraction.jl")
     end
 

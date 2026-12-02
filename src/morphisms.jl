@@ -14,13 +14,15 @@ function _combine(cld::AbstractCausalLoopDiagram)
     for f in factor_names(cld)
         add_factor!(out, f)
     end
-    seen = Set{Tuple{Symbol,Symbol}}()
+    seen = Set{Tuple{Symbol, Symbol}}()
     for row in link_table(cld)
         key = (row.source, row.target)
         key in seen && continue
         push!(seen, key)
-        add_link!(out, row.source, row.target, link_polarity(cld, row.source, row.target);
-                  delay=link_delay(cld, row.source, row.target))
+        add_link!(
+            out, row.source, row.target, link_polarity(cld, row.source, row.target);
+            delay = link_delay(cld, row.source, row.target)
+        )
     end
     return out
 end
@@ -52,15 +54,17 @@ julia> nfactors(lumped), nlinks(lumped)
 (2, 1)
 ```
 """
-function coarsen(cld::AbstractCausalLoopDiagram, f; combine::Bool=true)
+function coarsen(cld::AbstractCausalLoopDiagram, f; combine::Bool = true)
     rename = f isa AbstractDict ? (name -> get(f, name, name)) : f
     out = CausalLoopDiagram()
     for name in factor_names(cld)
         add_factor!(out, rename(name))
     end
     for row in link_table(cld)
-        add_link!(out, rename(row.source), rename(row.target), row.polarity;
-                  delay=row.delay)
+        add_link!(
+            out, rename(row.source), rename(row.target), row.polarity;
+            delay = row.delay
+        )
     end
     return combine ? _combine(out) : out
 end
@@ -70,7 +74,10 @@ const _LAG_PATTERN = r"^(.+)\[t-(\d+)\]$"
 function _lag_of(name::Symbol)
     m = match(_LAG_PATTERN, String(name))
     m === nothing && return (name, 0)
-    return (Symbol(m.captures[1]), parse(Int, m.captures[2]))
+    base = m.captures[1]
+    lag = m.captures[2]
+    (base === nothing || lag === nothing) && return (name, 0)
+    return (Symbol(base), parse(Int, lag))
 end
 
 """
@@ -97,8 +104,10 @@ function collapse_lags(cld::AbstractCausalLoopDiagram)
     for row in link_table(cld)
         source, source_lag = _lag_of(row.source)
         target, target_lag = _lag_of(row.target)
-        add_link!(out, source, target, row.polarity;
-                  delay=row.delay || source_lag > target_lag)
+        add_link!(
+            out, source, target, row.polarity;
+            delay = row.delay || source_lag > target_lag
+        )
     end
     return _combine(out)
 end
@@ -124,11 +133,15 @@ endpoints.
 read off a network: it is what the network leaves out.
 """
 struct DiagramComparison
-    agree::Vector{@NamedTuple{source::Symbol,target::Symbol,polarity::Polarity}}
-    disagree::Vector{@NamedTuple{source::Symbol,target::Symbol,first::Polarity,
-                                 second::Polarity}}
-    only_first::Vector{@NamedTuple{source::Symbol,target::Symbol,polarity::Polarity}}
-    only_second::Vector{@NamedTuple{source::Symbol,target::Symbol,polarity::Polarity}}
+    agree::Vector{@NamedTuple{source::Symbol, target::Symbol, polarity::Polarity}}
+    disagree::Vector{
+        @NamedTuple{
+            source::Symbol, target::Symbol, first::Polarity,
+            second::Polarity,
+        }
+    }
+    only_first::Vector{@NamedTuple{source::Symbol, target::Symbol, polarity::Polarity}}
+    only_second::Vector{@NamedTuple{source::Symbol, target::Symbol, polarity::Polarity}}
 end
 
 """
@@ -150,12 +163,14 @@ Three uses, all of them checks that something has not been assumed.
     says whether the loops the sketch drew are the loops the dynamic model closed.
 """
 function compare_diagrams(a::AbstractCausalLoopDiagram, b::AbstractCausalLoopDiagram)
-    agree = @NamedTuple{source::Symbol,target::Symbol,polarity::Polarity}[]
-    disagree = @NamedTuple{source::Symbol,target::Symbol,first::Polarity,
-                           second::Polarity}[]
-    only_a = @NamedTuple{source::Symbol,target::Symbol,polarity::Polarity}[]
-    only_b = @NamedTuple{source::Symbol,target::Symbol,polarity::Polarity}[]
-    pairs = Tuple{Symbol,Symbol}[]
+    agree = @NamedTuple{source::Symbol, target::Symbol, polarity::Polarity}[]
+    disagree = @NamedTuple{
+        source::Symbol, target::Symbol, first::Polarity,
+        second::Polarity,
+    }[]
+    only_a = @NamedTuple{source::Symbol, target::Symbol, polarity::Polarity}[]
+    only_b = @NamedTuple{source::Symbol, target::Symbol, polarity::Polarity}[]
+    pairs = Tuple{Symbol, Symbol}[]
     for row in link_table(a)
         (row.source, row.target) in pairs || push!(pairs, (row.source, row.target))
     end
@@ -169,38 +184,54 @@ function compare_diagrams(a::AbstractCausalLoopDiagram, b::AbstractCausalLoopDia
             pa = link_polarity(a, source, target)
             pb = link_polarity(b, source, target)
             if pa == pb
-                push!(agree, (source=source, target=target, polarity=pa))
+                push!(agree, (source = source, target = target, polarity = pa))
             else
-                push!(disagree, (source=source, target=target, first=pa, second=pb))
+                push!(disagree, (source = source, target = target, first = pa, second = pb))
             end
         elseif in_a
-            push!(only_a,
-                  (source=source, target=target,
-                   polarity=link_polarity(a, source, target)))
+            push!(
+                only_a,
+                (
+                    source = source, target = target,
+                    polarity = link_polarity(a, source, target),
+                )
+            )
         else
-            push!(only_b,
-                  (source=source, target=target,
-                   polarity=link_polarity(b, source, target)))
+            push!(
+                only_b,
+                (
+                    source = source, target = target,
+                    polarity = link_polarity(b, source, target),
+                )
+            )
         end
     end
     return DiagramComparison(agree, disagree, only_a, only_b)
 end
 
 function Base.show(io::IO, ::MIME"text/plain", c::DiagramComparison)
-    println(io, "DiagramComparison: ", length(c.agree), " agree, ", length(c.disagree),
-            " disagree, ", length(c.only_first), " only in the first, ",
-            length(c.only_second), " only in the second")
+    println(
+        io, "DiagramComparison: ", length(c.agree), " agree, ", length(c.disagree),
+        " disagree, ", length(c.only_first), " only in the first, ",
+        length(c.only_second), " only in the second"
+    )
     for row in c.disagree
-        println(io, "  ", row.source, " -> ", row.target, ": ",
-                polarity_symbol(row.first), " against ", polarity_symbol(row.second))
+        println(
+            io, "  ", row.source, " -> ", row.target, ": ",
+            polarity_symbol(row.first), " against ", polarity_symbol(row.second)
+        )
     end
     for row in c.only_first
-        println(io, "  ", row.source, " -(", polarity_symbol(row.polarity), ")-> ",
-                row.target, ": only in the first")
+        println(
+            io, "  ", row.source, " -(", polarity_symbol(row.polarity), ")-> ",
+            row.target, ": only in the first"
+        )
     end
     for row in c.only_second
-        println(io, "  ", row.source, " -(", polarity_symbol(row.polarity), ")-> ",
-                row.target, ": only in the second")
+        println(
+            io, "  ", row.source, " -(", polarity_symbol(row.polarity), ")-> ",
+            row.target, ": only in the second"
+        )
     end
     return nothing
 end

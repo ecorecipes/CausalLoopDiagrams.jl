@@ -28,9 +28,11 @@ and a variable with none makes stability impossible or fragile, so the default
 `enforce.limitation`). A drawn self-link is kept. `:as_drawn` uses the diagram's own
 self-links only.
 """
-function ResilienceCore.SignPattern(cld::AbstractCausalLoopDiagram;
-                                    self_regulation::Symbol=:all_negative,
-                                    collapse::Bool=true)
+function ResilienceCore.SignPattern(
+        cld::AbstractCausalLoopDiagram;
+        self_regulation::Symbol = :all_negative,
+        collapse::Bool = true
+    )
     self_regulation in (:all_negative, :as_drawn) ||
         throw(ArgumentError("self_regulation must be :all_negative or :as_drawn, got :$self_regulation"))
     d = collapse ? collapse_lags(cld) : cld
@@ -53,14 +55,16 @@ function ResilienceCore.SignPattern(cld::AbstractCausalLoopDiagram;
             isempty(_links_between(d, i, i)) && (S[i, i] = -1)
         end
     end
-    return ResilienceCore.SignPattern(S; labels=string.(factor_names(d)), unknown=unknown)
+    return ResilienceCore.SignPattern(S; labels = string.(factor_names(d)), unknown = unknown)
 end
 
-function ResilienceCore.quasi_sign_stability(rng::AbstractRNG,
-                                             cld::AbstractCausalLoopDiagram;
-                                             samples::Integer=10_000,
-                                             self_regulation::Symbol=:all_negative,
-                                             collapse::Bool=true)
+function ResilienceCore.quasi_sign_stability(
+        rng::AbstractRNG,
+        cld::AbstractCausalLoopDiagram;
+        samples::Integer = 10_000,
+        self_regulation::Symbol = :all_negative,
+        collapse::Bool = true
+    )
     s = ResilienceCore.SignPattern(cld; self_regulation, collapse)
     return ResilienceCore.quasi_sign_stability(rng, s; samples)
 end
@@ -77,11 +81,13 @@ function ResilienceCore.quasi_sign_stability(cld::AbstractCausalLoopDiagram; kwa
     return ResilienceCore.quasi_sign_stability(Random.default_rng(), cld; kwargs...)
 end
 
-function ResilienceCore.press_sign_determinacy(rng::AbstractRNG,
-                                               cld::AbstractCausalLoopDiagram;
-                                               samples::Integer=10_000,
-                                               self_regulation::Symbol=:all_negative,
-                                               collapse::Bool=true)
+function ResilienceCore.press_sign_determinacy(
+        rng::AbstractRNG,
+        cld::AbstractCausalLoopDiagram;
+        samples::Integer = 10_000,
+        self_regulation::Symbol = :all_negative,
+        collapse::Bool = true
+    )
     s = ResilienceCore.SignPattern(cld; self_regulation, collapse)
     return ResilienceCore.press_sign_determinacy(rng, s; samples)
 end
@@ -105,21 +111,31 @@ function ResilienceCore.derivation_events(cld::AbstractCausalLoopDiagram)
     n_links = nlinks(cld)
     n_delayed = count(l -> _link_delay(cld, l), 1:n_links)
     n_indet = count(l -> _link_polarity(cld, l) == INDETERMINATE, 1:n_links)
-    witness = Dict{Symbol,Any}(:nfactors => length(fs), :nlinks => n_links,
-                               :ndelayed => n_delayed, :nindeterminate => n_indet,
-                               :factors => fs)
-    return ResilienceCore.DerivationEvent[ResilienceCore.DerivationEvent(:causal_loop_diagram,
-                                                                         :cld; inputs=fs,
-                                                                         witness=witness,
-                                                                         verification=:checked_runtime,
-                                                                         note="$(length(fs)) factors, $(n_links) links ($(n_delayed) delayed)")]
+    witness = Dict{Symbol, Any}(
+        :nfactors => length(fs), :nlinks => n_links,
+        :ndelayed => n_delayed, :nindeterminate => n_indet,
+        :factors => fs
+    )
+    return ResilienceCore.DerivationEvent[
+        ResilienceCore.DerivationEvent(
+            :causal_loop_diagram,
+            :cld; inputs = fs,
+            witness = witness,
+            verification = :checked_runtime,
+            note = "$(length(fs)) factors, $(n_links) links ($(n_delayed) delayed)"
+        ),
+    ]
 end
 
-function ResilienceCore.derivation_ledger(cld::AbstractCausalLoopDiagram;
-                                          model_name::Symbol=:causal_loop_diagram)
-    meta = Dict{Symbol,Any}(:factors => factor_names(cld), :nlinks => nlinks(cld))
-    return ResilienceCore.ModelLedger(model_name, ResilienceCore.derivation_events(cld),
-                                      meta)
+function ResilienceCore.derivation_ledger(
+        cld::AbstractCausalLoopDiagram;
+        model_name::Symbol = :causal_loop_diagram
+    )
+    meta = Dict{Symbol, Any}(:factors => factor_names(cld), :nlinks => nlinks(cld))
+    return ResilienceCore.ModelLedger(
+        model_name, ResilienceCore.derivation_events(cld),
+        meta
+    )
 end
 
 function ResilienceCore.derivation_events(o::OpenCausalLoopDiagram)
@@ -128,50 +144,74 @@ function ResilienceCore.derivation_events(o::OpenCausalLoopDiagram)
     outs = outputs(o)
     iface = interface_variables(o)
     b1 = betti1(ap)
-    witness = Dict{Symbol,Any}(:nfactors => nfactors(ap), :nlinks => nlinks(ap),
-                               :inputs => ins, :outputs => outs, :interface => iface,
-                               :betti1 => b1)
-    return ResilienceCore.DerivationEvent[ResilienceCore.DerivationEvent(:open_causal_loop_diagram,
-                                                                         :open_cld;
-                                                                         inputs=ins,
-                                                                         witness=witness,
-                                                                         verification=:checked_runtime,
-                                                                         note="$(nfactors(ap)) factors, $(nlinks(ap)) links, $(length(ins)) inputs, $(length(outs)) outputs, β₁=$(b1)")]
+    witness = Dict{Symbol, Any}(
+        :nfactors => nfactors(ap), :nlinks => nlinks(ap),
+        :inputs => ins, :outputs => outs, :interface => iface,
+        :betti1 => b1
+    )
+    return ResilienceCore.DerivationEvent[
+        ResilienceCore.DerivationEvent(
+            :open_causal_loop_diagram,
+            :open_cld;
+            inputs = ins,
+            witness = witness,
+            verification = :checked_runtime,
+            note = "$(nfactors(ap)) factors, $(nlinks(ap)) links, $(length(ins)) inputs, $(length(outs)) outputs, β₁=$(b1)"
+        ),
+    ]
 end
 
-function ResilienceCore.derivation_ledger(o::OpenCausalLoopDiagram;
-                                          model_name::Symbol=:open_causal_loop_diagram)
-    meta = Dict{Symbol,Any}(:inputs => inputs(o), :outputs => outputs(o),
-                            :nfactors => nfactors(apex(o)), :nlinks => nlinks(apex(o)),
-                            :betti1 => betti1(apex(o)))
-    return ResilienceCore.ModelLedger(model_name, ResilienceCore.derivation_events(o),
-                                      meta)
+function ResilienceCore.derivation_ledger(
+        o::OpenCausalLoopDiagram;
+        model_name::Symbol = :open_causal_loop_diagram
+    )
+    meta = Dict{Symbol, Any}(
+        :inputs => inputs(o), :outputs => outputs(o),
+        :nfactors => nfactors(apex(o)), :nlinks => nlinks(apex(o)),
+        :betti1 => betti1(apex(o))
+    )
+    return ResilienceCore.ModelLedger(
+        model_name, ResilienceCore.derivation_events(o),
+        meta
+    )
 end
 
 function ResilienceCore.derivation_events(r::EmergentFeedbackReport)
-    witness = Dict{Symbol,Any}(:total_loops => length(r.total_loops),
-                               :component_loops => length(r.component_loops),
-                               :emergent_loops => length(r.emergent_loops),
-                               :reinforcing_emergent => length(r.reinforcing_emergent),
-                               :balancing_emergent => length(r.balancing_emergent),
-                               :ambiguous_emergent => length(r.ambiguous_emergent),
-                               :betti1_composite => r.betti1_composite,
-                               :betti1_components => copy(r.betti1_components),
-                               :betti1_interface_overlap => r.betti1_interface_overlap,
-                               :emergent_betti1 => r.emergent_betti1)
-    return ResilienceCore.DerivationEvent[ResilienceCore.DerivationEvent(:emergent_feedback_homology,
-                                                                         :emergent_feedback;
-                                                                         witness=witness,
-                                                                         verification=:checked_runtime,
-                                                                         note="$(length(r.emergent_loops)) emergent loops ($(length(r.reinforcing_emergent)) reinforcing, $(length(r.balancing_emergent)) balancing, $(length(r.ambiguous_emergent)) ambiguous), Δβ₁=$(r.emergent_betti1)")]
+    witness = Dict{Symbol, Any}(
+        :total_loops => length(r.total_loops),
+        :component_loops => length(r.component_loops),
+        :emergent_loops => length(r.emergent_loops),
+        :reinforcing_emergent => length(r.reinforcing_emergent),
+        :balancing_emergent => length(r.balancing_emergent),
+        :ambiguous_emergent => length(r.ambiguous_emergent),
+        :betti1_composite => r.betti1_composite,
+        :betti1_components => copy(r.betti1_components),
+        :betti1_interface_overlap => r.betti1_interface_overlap,
+        :emergent_betti1 => r.emergent_betti1
+    )
+    return ResilienceCore.DerivationEvent[
+        ResilienceCore.DerivationEvent(
+            :emergent_feedback_homology,
+            :emergent_feedback;
+            witness = witness,
+            verification = :checked_runtime,
+            note = "$(length(r.emergent_loops)) emergent loops ($(length(r.reinforcing_emergent)) reinforcing, $(length(r.balancing_emergent)) balancing, $(length(r.ambiguous_emergent)) ambiguous), Δβ₁=$(r.emergent_betti1)"
+        ),
+    ]
 end
 
-function ResilienceCore.derivation_ledger(r::EmergentFeedbackReport;
-                                          model_name::Symbol=:emergent_feedback_homology)
-    meta = Dict{Symbol,Any}(:emergent_loops => length(r.emergent_loops),
-                            :total_loops => length(r.total_loops),
-                            :emergent_betti1 => r.emergent_betti1,
-                            :betti1_composite => r.betti1_composite)
-    return ResilienceCore.ModelLedger(model_name, ResilienceCore.derivation_events(r),
-                                      meta)
+function ResilienceCore.derivation_ledger(
+        r::EmergentFeedbackReport;
+        model_name::Symbol = :emergent_feedback_homology
+    )
+    meta = Dict{Symbol, Any}(
+        :emergent_loops => length(r.emergent_loops),
+        :total_loops => length(r.total_loops),
+        :emergent_betti1 => r.emergent_betti1,
+        :betti1_composite => r.betti1_composite
+    )
+    return ResilienceCore.ModelLedger(
+        model_name, ResilienceCore.derivation_events(r),
+        meta
+    )
 end

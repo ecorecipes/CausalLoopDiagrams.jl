@@ -33,8 +33,10 @@ struct UnknownFactorError <: CausalLoopDiagramsError
 end
 
 function Base.showerror(io::IO, e::UnknownFactorError)
-    return print(io, "UnknownFactorError: no factor ", repr(e.name),
-                 " in the diagram; its factors are ", e.known, ".")
+    return print(
+        io, "UnknownFactorError: no factor ", repr(e.name),
+        " in the diagram; its factors are ", e.known, "."
+    )
 end
 
 """
@@ -49,8 +51,10 @@ struct NotALoopError <: CausalLoopDiagramsError
 end
 
 function Base.showerror(io::IO, e::NotALoopError)
-    return print(io, "NotALoopError: ", e.factors, " is not a loop of the diagram: ",
-                 e.msg)
+    return print(
+        io, "NotALoopError: ", e.factors, " is not a loop of the diagram: ",
+        e.msg
+    )
 end
 
 """
@@ -66,9 +70,11 @@ struct TooManyLoopsError <: CausalLoopDiagramsError
 end
 
 function Base.showerror(io::IO, e::TooManyLoopsError)
-    return print(io, "TooManyLoopsError: the diagram has more than ", e.max_loops,
-                 " elementary loops (", e.found, " found before stopping). Pass a larger ",
-                 "max_loops if that is what you want.")
+    return print(
+        io, "TooManyLoopsError: the diagram has more than ", e.max_loops,
+        " elementary loops (", e.found, " found before stopping). Pass a larger ",
+        "max_loops if that is what you want."
+    )
 end
 
 """
@@ -87,8 +93,10 @@ struct TooManyOccurrencesError <: CausalLoopDiagramsError
 end
 
 function Base.showerror(io::IO, e::TooManyOccurrencesError)
-    return print(io, "TooManyOccurrencesError: the motif occurs more than ",
-                 e.max_occurrences, " times (", e.found, " found before stopping). Pass a ",
-                 "larger max_occurrences if that is what you want, but a motif this common ",
-                 "is usually one that says nothing.")
+    return print(
+        io, "TooManyOccurrencesError: the motif occurs more than ",
+        e.max_occurrences, " times (", e.found, " found before stopping). Pass a ",
+        "larger max_occurrences if that is what you want, but a motif this common ",
+        "is usually one that says nothing."
+    )
 end

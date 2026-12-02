@@ -14,25 +14,29 @@ using ResilienceCore: ResilienceCore
         @test haskey(proj["weakdeps"], "BayesianNetworks")
         @test proj["extensions"]["CausalLoopDiagramsCatlabExt"] == "Catlab"
         @test proj["extensions"]["CausalLoopDiagramsBayesianNetworksExt"] ==
-              "BayesianNetworks"
+            "BayesianNetworks"
         # Before `import Catlab` is executed in Phase 3, the extension is not loaded.
         @test Base.get_extension(CausalLoopDiagrams, :CausalLoopDiagramsCatlabExt) ===
-              nothing
-        d = open_cld(causal_loop_diagram([(:A, :B) => POSITIVE]); inputs=[:A],
-                     outputs=[:B])
-        d2 = open_cld(causal_loop_diagram([(:B, :C) => NEGATIVE]); inputs=[:B],
-                      outputs=[:C])
+            nothing
+        d = open_cld(
+            causal_loop_diagram([(:A, :B) => POSITIVE]); inputs = [:A],
+            outputs = [:B]
+        )
+        d2 = open_cld(
+            causal_loop_diagram([(:B, :C) => NEGATIVE]); inputs = [:B],
+            outputs = [:C]
+        )
         @test_throws ArgumentError causal_loop_schema()
         @test_throws ArgumentError to_acset(apex(d))
         @test_throws ArgumentError from_acset(nothing)
         @test_throws ArgumentError compose_open_catlab(d, d2)
-        @test_throws ArgumentError glue_open_catlab(d, d2; along=[:B])
+        @test_throws ArgumentError glue_open_catlab(d, d2; along = [:B])
         @test_throws ArgumentError otimes_open_catlab(d, d2)
     end
 
     @testset "OpenCausalLoopDiagram construction, validation, and accessors" begin
         cld = causal_loop_diagram([(:X, :M) => POSITIVE, (:M, :Y) => NEGATIVE])
-        o = open_cld(cld; inputs=[:X], outputs=[:Y])
+        o = open_cld(cld; inputs = [:X], outputs = [:Y])
         @test o isa OpenCausalLoopDiagram
         @test apex(o) === cld
         @test input_variables(o) == [:X]
@@ -44,19 +48,23 @@ using ResilienceCore: ResilienceCore
         @test occursin("OpenCausalLoopDiagram", sprint(show, o))
         @test occursin("inputs:", sprint(show, MIME"text/plain"(), o))
         # Repeated outputs are allowed (implicit fan-out), duplicate inputs are rejected.
-        fanout = open_cld(cld; inputs=[:X], outputs=[:Y, :Y])
+        fanout = open_cld(cld; inputs = [:X], outputs = [:Y, :Y])
         @test outputs(fanout) == [:Y, :Y]
         @test interface_variables(fanout) == [:X, :Y]
-        @test_throws UnknownFactorError open_cld(cld; inputs=[:Missing])
-        @test_throws UnknownFactorError open_cld(cld; outputs=[:Missing])
-        @test_throws ArgumentError open_cld(cld; inputs=[:X, :X])
+        @test_throws UnknownFactorError open_cld(cld; inputs = [:Missing])
+        @test_throws UnknownFactorError open_cld(cld; outputs = [:Missing])
+        @test_throws ArgumentError open_cld(cld; inputs = [:X, :X])
     end
 
     @testset "Catlab-free open composition, gluing, and tensor" begin
-        a = open_cld(causal_loop_diagram([(:X, :Y) => POSITIVE]); inputs=[:X],
-                     outputs=[:Y])
-        b = open_cld(causal_loop_diagram([(:Y, :Z) => NEGATIVE]); inputs=[:Y],
-                     outputs=[:Z])
+        a = open_cld(
+            causal_loop_diagram([(:X, :Y) => POSITIVE]); inputs = [:X],
+            outputs = [:Y]
+        )
+        b = open_cld(
+            causal_loop_diagram([(:Y, :Z) => NEGATIVE]); inputs = [:Y],
+            outputs = [:Z]
+        )
         ab = compose_open(a, b)
         @test input_variables(ab) == [:X]
         @test outputs(ab) == [:Z]
@@ -65,21 +73,25 @@ using ResilienceCore: ResilienceCore
         @test path_polarity(apex(ab), [:X, :Y, :Z]) === NEGATIVE
 
         # Mismatched sequential interface throws ArgumentError
-        c = open_cld(causal_loop_diagram([(:W, :Z) => POSITIVE]); inputs=[:W],
-                     outputs=[:Z])
+        c = open_cld(
+            causal_loop_diagram([(:W, :Z) => POSITIVE]); inputs = [:W],
+            outputs = [:Z]
+        )
         @test_throws ArgumentError compose_open(a, c)
 
         # Renaming glue (`:Y => :W`) aligns differing port names
-        ac = glue_open(a, c; along=[:Y => :W])
+        ac = glue_open(a, c; along = [:Y => :W])
         @test input_variables(ac) == [:X]
         @test outputs(ac) == [:Z]
         @test factor_names(apex(ac)) == [:X, :Y, :Z]
         @test link_polarity(apex(ac), :Y, :Z) === POSITIVE
 
         # Mutual feedback closure along `[:X, :Y]`
-        fb_b = open_cld(causal_loop_diagram([delayed((:Y, :X) => NEGATIVE)]); inputs=[:Y],
-                        outputs=[:X])
-        closed = compose_open(a, fb_b; shared=[:X, :Y])
+        fb_b = open_cld(
+            causal_loop_diagram([delayed((:Y, :X) => NEGATIVE)]); inputs = [:Y],
+            outputs = [:X]
+        )
+        closed = compose_open(a, fb_b; shared = [:X, :Y])
         @test isempty(input_variables(closed))
         @test isempty(outputs(closed))
         @test nfactors(apex(closed)) == 2
@@ -87,21 +99,29 @@ using ResilienceCore: ResilienceCore
         @test balancing(only(loops(apex(closed))))
 
         # Shared common input gluing
-        u1 = open_cld(causal_loop_diagram([(:U, :P) => POSITIVE]); inputs=[:U],
-                      outputs=[:P])
-        u2 = open_cld(causal_loop_diagram([(:U, :Q) => NEGATIVE]); inputs=[:U],
-                      outputs=[:Q])
-        fork = glue_open(u1, u2; along=[:U])
+        u1 = open_cld(
+            causal_loop_diagram([(:U, :P) => POSITIVE]); inputs = [:U],
+            outputs = [:P]
+        )
+        u2 = open_cld(
+            causal_loop_diagram([(:U, :Q) => NEGATIVE]); inputs = [:U],
+            outputs = [:Q]
+        )
+        fork = glue_open(u1, u2; along = [:U])
         @test input_variables(fork) == [:U]
         @test outputs(fork) == [:P, :Q]
         @test nfactors(apex(fork)) == 3
         @test nlinks(apex(fork)) == 2
 
         # Disjoint tensor product
-        p1 = open_cld(causal_loop_diagram([(:A, :B) => POSITIVE]); inputs=[:A],
-                      outputs=[:B])
-        p2 = open_cld(causal_loop_diagram([(:C, :D) => NEGATIVE]); inputs=[:C],
-                      outputs=[:D])
+        p1 = open_cld(
+            causal_loop_diagram([(:A, :B) => POSITIVE]); inputs = [:A],
+            outputs = [:B]
+        )
+        p2 = open_cld(
+            causal_loop_diagram([(:C, :D) => NEGATIVE]); inputs = [:C],
+            outputs = [:D]
+        )
         t = otimes_open(p1, p2)
         @test input_variables(t) == [:A, :C]
         @test outputs(t) == [:B, :D]
@@ -110,40 +130,68 @@ using ResilienceCore: ResilienceCore
         # Overlapping names rejected by otimes_open
         @test_throws ArgumentError otimes_open(a, b)
         # Unglued name clash rejected by compose_open
-        clash = open_cld(causal_loop_diagram([(:Y, :X) => POSITIVE]); inputs=[:Y],
-                         outputs=[:X])
-        @test_throws ArgumentError compose_open(a, clash; shared=[:Y])
+        clash = open_cld(
+            causal_loop_diagram([(:Y, :X) => POSITIVE]); inputs = [:Y],
+            outputs = [:X]
+        )
+        @test_throws ArgumentError compose_open(a, clash; shared = [:Y])
     end
 
     @testset "refine_variable: refining morphism aligned with CBN.substitute" begin
-        coarse = causal_loop_diagram([(:Rain, :Soil) => POSITIVE,
-                                      delayed((:Soil, :Crop) => POSITIVE),
-                                      (:Crop, :Yield) => POSITIVE])
-        sub = open_cld(causal_loop_diagram([(:Moisture, :Nutrients) => POSITIVE,
-                                            (:Nutrients, :RootUptake) => POSITIVE]);
-                       inputs=[:Moisture], outputs=[:RootUptake])
+        coarse = causal_loop_diagram(
+            [
+                (:Rain, :Soil) => POSITIVE,
+                delayed((:Soil, :Crop) => POSITIVE),
+                (:Crop, :Yield) => POSITIVE,
+            ]
+        )
+        sub = open_cld(
+            causal_loop_diagram(
+                [
+                    (:Moisture, :Nutrients) => POSITIVE,
+                    (:Nutrients, :RootUptake) => POSITIVE,
+                ]
+            );
+            inputs = [:Moisture], outputs = [:RootUptake]
+        )
         refined = refine_variable(coarse, :Soil, sub)
         @test refined == refine_variable(coarse, :Soil => sub)
         @test !has_factor(refined, :Soil)
         @test factor_names(refined) ==
-              [:Rain, :Moisture, :Nutrients, :RootUptake, :Crop, :Yield]
+            [:Rain, :Moisture, :Nutrients, :RootUptake, :Crop, :Yield]
         @test link_polarity(refined, :Rain, :Moisture) === POSITIVE
         @test !link_delay(refined, :Rain, :Moisture)
         @test link_polarity(refined, :RootUptake, :Crop) === POSITIVE
         @test link_delay(refined, :RootUptake, :Crop)
-        @test path_polarity(refined,
-                            [:Rain, :Moisture, :Nutrients, :RootUptake, :Crop,
-                             :Yield]) === POSITIVE
+        @test path_polarity(
+            refined,
+            [
+                :Rain, :Moisture, :Nutrients, :RootUptake, :Crop,
+                :Yield,
+            ]
+        ) === POSITIVE
 
         # Multi-port refinement with explicit in_map / out_map
-        host = causal_loop_diagram([(:U1, :Mid) => POSITIVE, (:U2, :Mid) => NEGATIVE,
-                                    (:Mid, :Y1) => POSITIVE, (:Mid, :Y2) => NEGATIVE])
-        sub2 = open_cld(causal_loop_diagram([(:I1, :O1) => POSITIVE,
-                                             (:I2, :O2) => POSITIVE]);
-                        inputs=[:I1, :I2], outputs=[:O1, :O2])
-        ref2 = refine_variable(host, :Mid, sub2;
-                               in_map=Dict(:U1 => :I1, :U2 => :I2),
-                               out_map=Dict(:Y1 => :O1, :Y2 => :O2))
+        host = causal_loop_diagram(
+            [
+                (:U1, :Mid) => POSITIVE, (:U2, :Mid) => NEGATIVE,
+                (:Mid, :Y1) => POSITIVE, (:Mid, :Y2) => NEGATIVE,
+            ]
+        )
+        sub2 = open_cld(
+            causal_loop_diagram(
+                [
+                    (:I1, :O1) => POSITIVE,
+                    (:I2, :O2) => POSITIVE,
+                ]
+            );
+            inputs = [:I1, :I2], outputs = [:O1, :O2]
+        )
+        ref2 = refine_variable(
+            host, :Mid, sub2;
+            in_map = Dict(:U1 => :I1, :U2 => :I2),
+            out_map = Dict(:Y1 => :O1, :Y2 => :O2)
+        )
         @test has_link(ref2, :U1, :I1) && !has_link(ref2, :U1, :I2)
         @test has_link(ref2, :U2, :I2) && !has_link(ref2, :U2, :I1)
         @test has_link(ref2, :O1, :Y1) && !has_link(ref2, :O2, :Y1)
@@ -151,8 +199,10 @@ using ResilienceCore: ResilienceCore
 
         # Self-link refinement turns self-loop into multi-factor feedback loop
         self_bal = causal_loop_diagram([delayed((:Pop, :Pop) => NEGATIVE)])
-        stages = open_cld(causal_loop_diagram([(:Juvenile, :Adult) => POSITIVE]);
-                          inputs=[:Juvenile], outputs=[:Adult])
+        stages = open_cld(
+            causal_loop_diagram([(:Juvenile, :Adult) => POSITIVE]);
+            inputs = [:Juvenile], outputs = [:Adult]
+        )
         ref_loop = refine_variable(self_bal, :Pop, stages)
         lp = only(loops(ref_loop))
         @test lp.factors == [:Juvenile, :Adult]
@@ -164,35 +214,49 @@ using ResilienceCore: ResilienceCore
 
         # Validation errors
         @test_throws UnknownFactorError refine_variable(coarse, :NoSuch, sub)
-        empty_in = open_cld(causal_loop_diagram([(:S1, :S2) => POSITIVE]);
-                            inputs=Symbol[], outputs=[:S2])
+        empty_in = open_cld(
+            causal_loop_diagram([(:S1, :S2) => POSITIVE]);
+            inputs = Symbol[], outputs = [:S2]
+        )
         @test_throws ArgumentError refine_variable(coarse, :Soil, empty_in)
-        clashing = open_cld(causal_loop_diagram([(:Rain, :S2) => POSITIVE]);
-                            inputs=[:Rain], outputs=[:S2])
+        clashing = open_cld(
+            causal_loop_diagram([(:Rain, :S2) => POSITIVE]);
+            inputs = [:Rain], outputs = [:S2]
+        )
         @test_throws ArgumentError refine_variable(coarse, :Soil, clashing)
-        @test_throws ArgumentError refine_variable(host, :Mid, sub2;
-                                                   in_map=Dict(:U1 => :O1))
+        @test_throws ArgumentError refine_variable(
+            host, :Mid, sub2;
+            in_map = Dict(:U1 => :O1)
+        )
     end
 
     @testset "Baez–Chaudhuri emergent feedback homology and Betti numbers" begin
         # First Betti number β₁ = |E| - |V| + c
         @test betti1(CausalLoopDiagram()) == 0
-        @test betti1(causal_loop_diagram(LinkSpec[]; factors=[:A, :B, :C])) == 0
+        @test betti1(causal_loop_diagram(LinkSpec[]; factors = [:A, :B, :C])) == 0
         @test betti1(causal_loop_diagram([(:A, :B) => POSITIVE, (:B, :C) => NEGATIVE])) == 0
         @test betti1(causal_loop_diagram([(:A, :A) => POSITIVE])) == 1
         @test betti1(causal_loop_diagram([(:A, :B) => POSITIVE, (:B, :A) => NEGATIVE])) == 1
         @test betti1(causal_loop_diagram([(:A, :B) => POSITIVE, (:A, :B) => NEGATIVE])) == 1
         # Two disconnected cycles => β₁ = 2
-        two_cyc = causal_loop_diagram([(:A, :B) => POSITIVE, (:B, :A) => NEGATIVE,
-                                       (:P, :Q) => POSITIVE, (:Q, :P) => POSITIVE])
+        two_cyc = causal_loop_diagram(
+            [
+                (:A, :B) => POSITIVE, (:B, :A) => NEGATIVE,
+                (:P, :Q) => POSITIVE, (:Q, :P) => POSITIVE,
+            ]
+        )
         @test betti1(two_cyc) == 2
 
         # Coupling two acyclic subsystems creates 1 emergent balancing loop (Δβ₁ = 1)
-        subA = open_cld(causal_loop_diagram([(:Prey, :Predator) => POSITIVE]);
-                        inputs=[:Prey], outputs=[:Predator])
-        subB = open_cld(causal_loop_diagram([delayed((:Predator, :Prey) => NEGATIVE)]);
-                        inputs=[:Predator], outputs=[:Prey])
-        coupled = compose_open(subA, subB; shared=[:Prey, :Predator])
+        subA = open_cld(
+            causal_loop_diagram([(:Prey, :Predator) => POSITIVE]);
+            inputs = [:Prey], outputs = [:Predator]
+        )
+        subB = open_cld(
+            causal_loop_diagram([delayed((:Predator, :Prey) => NEGATIVE)]);
+            inputs = [:Predator], outputs = [:Prey]
+        )
+        coupled = compose_open(subA, subB; shared = [:Prey, :Predator])
         rep = emergent_feedback_homology(coupled, subA, subB)
         @test rep isa EmergentFeedbackReport
         @test rep.betti1_composite == 1
@@ -210,42 +274,58 @@ using ResilienceCore: ResilienceCore
         @test occursin("emergent_betti1=1", sprint(show, rep))
 
         # Coupling two acyclic subsystems to form an emergent reinforcing loop
-        rA = open_cld(causal_loop_diagram([(:Inoculum, :Disease) => POSITIVE]);
-                      inputs=[:Inoculum], outputs=[:Disease])
-        rB = open_cld(causal_loop_diagram([delayed((:Disease, :Inoculum) => POSITIVE)]);
-                      inputs=[:Disease], outputs=[:Inoculum])
-        rComp = compose_open(rA, rB; shared=[:Inoculum, :Disease])
+        rA = open_cld(
+            causal_loop_diagram([(:Inoculum, :Disease) => POSITIVE]);
+            inputs = [:Inoculum], outputs = [:Disease]
+        )
+        rB = open_cld(
+            causal_loop_diagram([delayed((:Disease, :Inoculum) => POSITIVE)]);
+            inputs = [:Disease], outputs = [:Inoculum]
+        )
+        rComp = compose_open(rA, rB; shared = [:Inoculum, :Disease])
         rRep = emergent_feedback_homology(rComp, rA, rB)
         @test rRep.emergent_betti1 == 1
         @test length(rRep.reinforcing_emergent) == 1
         @test isempty(rRep.balancing_emergent)
 
         # Emergent weak/ambiguous loop classified in ambiguous_emergent
-        wA = open_cld(causal_loop_diagram([(:A, :B) => NONNEGATIVE]); inputs=[:A],
-                      outputs=[:B])
-        wB = open_cld(causal_loop_diagram([(:B, :A) => NEGATIVE]); inputs=[:B],
-                      outputs=[:A])
-        wComp = compose_open(wA, wB; shared=[:A, :B])
+        wA = open_cld(
+            causal_loop_diagram([(:A, :B) => NONNEGATIVE]); inputs = [:A],
+            outputs = [:B]
+        )
+        wB = open_cld(
+            causal_loop_diagram([(:B, :A) => NEGATIVE]); inputs = [:B],
+            outputs = [:A]
+        )
+        wComp = compose_open(wA, wB; shared = [:A, :B])
         wRep = emergent_feedback_homology(wComp, wA, wB)
         @test wRep.emergent_betti1 == 1
         @test length(wRep.ambiguous_emergent) == 1
         @test polarity(only(wRep.ambiguous_emergent)) === NONPOSITIVE
 
         # Sequential acyclic composition has Δβ₁ = 0 and no emergent loops
-        sA = open_cld(causal_loop_diagram([(:X, :Y) => POSITIVE]); inputs=[:X],
-                      outputs=[:Y])
-        sB = open_cld(causal_loop_diagram([(:Y, :Z) => NEGATIVE]); inputs=[:Y],
-                      outputs=[:Z])
+        sA = open_cld(
+            causal_loop_diagram([(:X, :Y) => POSITIVE]); inputs = [:X],
+            outputs = [:Y]
+        )
+        sB = open_cld(
+            causal_loop_diagram([(:Y, :Z) => NEGATIVE]); inputs = [:Y],
+            outputs = [:Z]
+        )
         sComp = compose_open(sA, sB)
         sRep = emergent_feedback_homology(sComp, sA, sB)
         @test sRep.emergent_betti1 == 0
         @test isempty(sRep.emergent_loops)
 
         # Disjoint union preserves component loops with zero emergent feedback
-        cyc = open_cld(causal_loop_diagram([(:X, :Y) => POSITIVE, (:Y, :X) => NEGATIVE]);
-                       inputs=[:X], outputs=[:Y])
-        dag = open_cld(causal_loop_diagram([(:P, :Q) => POSITIVE]); inputs=[:P],
-                       outputs=[:Q])
+        cyc = open_cld(
+            causal_loop_diagram([(:X, :Y) => POSITIVE, (:Y, :X) => NEGATIVE]);
+            inputs = [:X], outputs = [:Y]
+        )
+        dag = open_cld(
+            causal_loop_diagram([(:P, :Q) => POSITIVE]); inputs = [:P],
+            outputs = [:Q]
+        )
         ten = otimes_open(cyc, dag)
         tRep = emergent_feedback_homology(ten, cyc, dag)
         @test tRep.betti1_composite == 1
@@ -256,12 +336,24 @@ using ResilienceCore: ResilienceCore
         @test isempty(tRep.emergent_loops)
 
         # Overlapping subdiagrams sharing an internal cycle: Mayer–Vietoris overlap == 1
-        full = causal_loop_diagram([(:X, :Y) => POSITIVE, (:Y, :X) => NEGATIVE,
-                                    (:Y, :Z) => POSITIVE, (:Z, :X) => POSITIVE])
-        part1 = causal_loop_diagram([(:X, :Y) => POSITIVE, (:Y, :X) => NEGATIVE,
-                                     (:Y, :Z) => POSITIVE])
-        part2 = causal_loop_diagram([(:X, :Y) => POSITIVE, (:Y, :X) => NEGATIVE,
-                                     (:Z, :X) => POSITIVE])
+        full = causal_loop_diagram(
+            [
+                (:X, :Y) => POSITIVE, (:Y, :X) => NEGATIVE,
+                (:Y, :Z) => POSITIVE, (:Z, :X) => POSITIVE,
+            ]
+        )
+        part1 = causal_loop_diagram(
+            [
+                (:X, :Y) => POSITIVE, (:Y, :X) => NEGATIVE,
+                (:Y, :Z) => POSITIVE,
+            ]
+        )
+        part2 = causal_loop_diagram(
+            [
+                (:X, :Y) => POSITIVE, (:Y, :X) => NEGATIVE,
+                (:Z, :X) => POSITIVE,
+            ]
+        )
         ovRep = emergent_feedback_homology(full, part1, part2)
         @test ovRep.betti1_composite == 2
         @test ovRep.betti1_components == [1, 1]
@@ -275,8 +367,12 @@ using ResilienceCore: ResilienceCore
         c1 = causal_loop_diagram([(:A, :B) => POSITIVE])
         c2 = causal_loop_diagram([(:B, :C) => NEGATIVE])
         c3 = causal_loop_diagram([(:C, :A) => NEGATIVE])
-        tri = causal_loop_diagram([(:A, :B) => POSITIVE, (:B, :C) => NEGATIVE,
-                                   (:C, :A) => NEGATIVE])
+        tri = causal_loop_diagram(
+            [
+                (:A, :B) => POSITIVE, (:B, :C) => NEGATIVE,
+                (:C, :A) => NEGATIVE,
+            ]
+        )
         triRep = emergent_feedback_homology(tri, [c1, c2, c3])
         @test triRep.betti1_composite == 1
         @test triRep.betti1_components == [0, 0, 0]
@@ -286,18 +382,22 @@ using ResilienceCore: ResilienceCore
     end
 
     @testset "ResilienceCore provenance for OpenCausalLoopDiagram and EmergentFeedbackReport" begin
-        subA = open_cld(causal_loop_diagram([(:Prey, :Pred) => POSITIVE]); inputs=[:Prey],
-                        outputs=[:Pred])
-        subB = open_cld(causal_loop_diagram([(:Pred, :Prey) => NEGATIVE]); inputs=[:Pred],
-                        outputs=[:Prey])
-        comp = compose_open(subA, subB; shared=[:Prey, :Pred])
+        subA = open_cld(
+            causal_loop_diagram([(:Prey, :Pred) => POSITIVE]); inputs = [:Prey],
+            outputs = [:Pred]
+        )
+        subB = open_cld(
+            causal_loop_diagram([(:Pred, :Prey) => NEGATIVE]); inputs = [:Pred],
+            outputs = [:Prey]
+        )
+        comp = compose_open(subA, subB; shared = [:Prey, :Pred])
         rep = emergent_feedback_homology(comp, subA, subB)
 
         ev_o = ResilienceCore.derivation_events(comp)
         @test length(ev_o) == 1
         @test ev_o[1].kind === :open_causal_loop_diagram
         @test ev_o[1].witness[:betti1] == 1
-        led_o = ResilienceCore.derivation_ledger(comp; model_name=:predator_prey_open)
+        led_o = ResilienceCore.derivation_ledger(comp; model_name = :predator_prey_open)
         @test led_o.model_name === :predator_prey_open
         @test occursin("predator_prey_open", ResilienceCore.ledger_markdown(led_o))
 
@@ -306,7 +406,7 @@ using ResilienceCore: ResilienceCore
         @test ev_r[1].kind === :emergent_feedback_homology
         @test ev_r[1].witness[:emergent_betti1] == 1
         @test ev_r[1].witness[:balancing_emergent] == 1
-        led_r = ResilienceCore.derivation_ledger(rep; model_name=:predator_prey_homology)
+        led_r = ResilienceCore.derivation_ledger(rep; model_name = :predator_prey_homology)
         @test led_r.model_name === :predator_prey_homology
         @test occursin("predator_prey_homology", ResilienceCore.ledger_markdown(led_r))
     end

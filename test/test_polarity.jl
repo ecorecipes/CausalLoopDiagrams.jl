@@ -98,11 +98,13 @@
         down = cpt(rain, grass, [0.1 0.9; 0.8 0.2])
         grass_up = cpt(grass, sheep, [0.7 0.3; 0.25 0.75])
         grass_down = cpt(grass, sheep, [0.3 0.7; 0.75 0.25])
-        for (first_link, second_link) in Iterators.product((up, down),
-                                                           (grass_up, grass_down))
+        for (first_link, second_link) in Iterators.product(
+                (up, down),
+                (grass_up, grass_down)
+            )
             composite = compose_kernel(first_link, second_link)
             @test polarity(composite, :Rain) ===
-                  polarity(first_link, :Rain) * polarity(second_link, :Grass)
+                polarity(first_link, :Rain) * polarity(second_link, :Grass)
         end
         # A link along which nothing moves kills the path, as the absorbing zero says.
         flat = cpt(grass, sheep, [0.5 0.5; 0.5 0.5])
@@ -125,35 +127,43 @@
         k_ind = cpt(X, Y, [0.5 0.5 0.0; 0.6 0.2 0.2; 0.1 0.2 0.7])
         @test polarity(k_ind, :X) === INDETERMINATE
         @test polarity(compose_kernel(k_ind, k_yz), :X) === POSITIVE
-        @test issubset(polarity(compose_kernel(k_ind, k_yz), :X),
-                       polarity(k_ind, :X) * polarity(k_yz, :Y))
+        @test issubset(
+            polarity(compose_kernel(k_ind, k_yz), :X),
+            polarity(k_ind, :X) * polarity(k_yz, :Y)
+        )
     end
 
     @testset "atol is checked across all level pairs, not only adjacent steps" begin
         rain = FiniteAxis(:Rain, [:dry, :wet])
         grass = FiniteAxis(:Grass, [:brown, :green])
-        barely = cpt(rain, grass, [0.5 0.5; 0.5-1e-6 0.5+1e-6])
+        barely = cpt(rain, grass, [0.5 0.5; 0.5 - 1.0e-6 0.5 + 1.0e-6])
         @test polarity(barely, :Rain) === POSITIVE
-        @test polarity(barely, :Rain; atol=1e-3) === NO_EFFECT
+        @test polarity(barely, :Rain; atol = 1.0e-3) === NO_EFFECT
         # Cumulative sub-atol upward drift across 10 levels must not read as NO_EFFECT.
-        atol = 1e-3
+        atol = 1.0e-3
         step = 0.8 * atol
         levels = FiniteAxis(:Level, [Symbol(:l, i) for i in 1:10])
-        drift_up = [let p = 0.2 + (i - 1) * step
-                        [1.0 - p, p]
-                    end
-                    for i in 1:10]
+        drift_up = [
+            let p = 0.2 + (i - 1) * step
+                [1.0 - p, p]
+            end
+                for i in 1:10
+        ]
         tab_up = reduce(vcat, permutedims.(drift_up))
-        @test polarity(cpt(levels, grass, tab_up), :Level; atol=atol) === POSITIVE
+        @test polarity(cpt(levels, grass, tab_up), :Level; atol = atol) === POSITIVE
         # Cumulative sub-atol downward drift in one tail while another rises strongly
         # must read as INDETERMINATE, not POSITIVE.
         three = FiniteAxis(:Out, [:low, :mid, :high])
         # Tail P(high) rises from 0.1 to 0.3; tail P(mid or high) drops by 0.8*atol per step.
-        rows = [[0.45 + (i - 1) * step,
-                 0.45 - 0.05 * (i - 1) - (i - 1) * step,
-                 0.1 + 0.05 * (i - 1)] for i in 1:5]
+        rows = [
+            [
+                0.45 + (i - 1) * step,
+                0.45 - 0.05 * (i - 1) - (i - 1) * step,
+                0.1 + 0.05 * (i - 1),
+            ] for i in 1:5
+        ]
         tab_mixed = reduce(vcat, permutedims.(rows))
         five = FiniteAxis(:Five, [Symbol(:f, i) for i in 1:5])
-        @test polarity(cpt(five, three, tab_mixed), :Five; atol=atol) === INDETERMINATE
+        @test polarity(cpt(five, three, tab_mixed), :Five; atol = atol) === INDETERMINATE
     end
 end

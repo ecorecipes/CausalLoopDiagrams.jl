@@ -10,8 +10,12 @@ using ResilienceCore: ResilienceCore
     @testset "six distinct elements, backward-compatible 4-polarity core" begin
         @test length(S) == 6
         @test allunique(S)
-        @test Set(S) == Set([NO_EFFECT, POSITIVE, NEGATIVE, NONNEGATIVE, NONPOSITIVE,
-                             INDETERMINATE])
+        @test Set(S) == Set(
+            [
+                NO_EFFECT, POSITIVE, NEGATIVE, NONNEGATIVE, NONPOSITIVE,
+                INDETERMINATE,
+            ]
+        )
         # Core 4 polarities keep their exact original codes and polarities() tuple.
         @test polarities() === (NO_EFFECT, POSITIVE, NEGATIVE, INDETERMINATE)
         @test NO_EFFECT.code == 0x00
@@ -124,9 +128,9 @@ using ResilienceCore: ResilienceCore
                     @test sign_mul(sign_mul(a, b), c) === sign_mul(a, sign_mul(b, c))
                     @test sign_add(sign_add(a, b), c) === sign_add(a, sign_add(b, c))
                     @test sign_mul(a, sign_add(b, c)) ===
-                          sign_add(sign_mul(a, b), sign_mul(a, c))
+                        sign_add(sign_mul(a, b), sign_mul(a, c))
                     @test sign_mul(a, sign_join(b, c)) ===
-                          sign_join(sign_mul(a, b), sign_mul(a, c))
+                        sign_join(sign_mul(a, b), sign_mul(a, c))
                 end
             end
         end
@@ -161,9 +165,13 @@ using ResilienceCore: ResilienceCore
         @test path_polarity([NONNEGATIVE, NEGATIVE, NONPOSITIVE]) === NONNEGATIVE
         @test path_polarity([NONNEGATIVE, POSITIVE, NEGATIVE]) === NONPOSITIVE
 
-        cld = causal_loop_diagram([(:A, :B) => NONNEGATIVE,
-                                   (:B, :C) => NEGATIVE,
-                                   delayed((:C, :A) => POSITIVE)])
+        cld = causal_loop_diagram(
+            [
+                (:A, :B) => NONNEGATIVE,
+                (:B, :C) => NEGATIVE,
+                delayed((:C, :A) => POSITIVE),
+            ]
+        )
         @test path_polarity(cld, Symbol[]) === POSITIVE
         @test path_polarity(cld, [:A]) === POSITIVE
         @test path_polarity(cld, [:A, :B, :C]) === NONPOSITIVE
@@ -187,8 +195,12 @@ using ResilienceCore: ResilienceCore
         @test summary.inactive == 0
 
         # Weakly reinforcing loop + Graphviz rendering + motif matching with NONNEGATIVE
-        cld_weak_pos = causal_loop_diagram([(:X, :Y) => NONNEGATIVE,
-                                            (:Y, :X) => NONNEGATIVE])
+        cld_weak_pos = causal_loop_diagram(
+            [
+                (:X, :Y) => NONNEGATIVE,
+                (:Y, :X) => NONNEGATIVE,
+            ]
+        )
         lp = only(loops(cld_weak_pos))
         @test polarity(lp) === NONNEGATIVE
         @test occursin("weakly reinforcing", sprint(show, lp))
@@ -226,15 +238,19 @@ using ResilienceCore: ResilienceCore
     end
 
     @testset "ResilienceCore.SignPattern handles NONNEGATIVE and NONPOSITIVE" begin
-        d = causal_loop_diagram([(:A, :B) => NONNEGATIVE, (:B, :C) => NONPOSITIVE,
-                                 (:C, :A) => POSITIVE])
+        d = causal_loop_diagram(
+            [
+                (:A, :B) => NONNEGATIVE, (:B, :C) => NONPOSITIVE,
+                (:C, :A) => POSITIVE,
+            ]
+        )
         sp = SignPattern(d)
         @test sp.unknown[factor_id(d, :B), factor_id(d, :A)]
         @test sp.unknown[factor_id(d, :C), factor_id(d, :B)]
         @test !sp.unknown[factor_id(d, :A), factor_id(d, :C)]
         @test sp.S[factor_id(d, :A), factor_id(d, :C)] == 1
         @test count(sp.unknown) == 2
-        q = quasi_sign_stability(Xoshiro(7), d; samples=500)
+        q = quasi_sign_stability(Xoshiro(7), d; samples = 500)
         @test 0.0 <= q.fraction <= 1.0
     end
 end

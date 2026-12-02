@@ -74,8 +74,8 @@ using OrderedCollections: OrderedDict
 using LinearAlgebra: eigvals, issuccess, lu
 
 using EcologicalInterfaces: EcologicalInterfaces, AbstractEcologicalAction, AbstractUtility,
-                            NoIntervention, apply_action, no_intervention, outcome,
-                            simulate, with_parameters
+    NoIntervention, apply_action, no_intervention, outcome,
+    simulate, with_parameters
 
 using FiniteKernels: FiniteKernel, FiniteAxis, FiniteSpace, cpt, axis_names, DEFAULT_ATOL
 
@@ -86,42 +86,42 @@ using ResilienceCore: SignPattern, quasi_sign_stability, press_sign_determinacy
 
 # Polarities: the labels and how a conditional probability table is read as one
 export Polarity, POSITIVE, NEGATIVE, NO_EFFECT, INDETERMINATE, NONNEGATIVE, NONPOSITIVE,
-       polarities, sign_polarities, polarity, polarity_symbol, polarity_name, sign_leq,
-       sign_join, sign_mul, sign_add, weaken_sign, is_strict_sign, is_weak_sign,
-       is_definite_sign, path_polarity
+    polarities, sign_polarities, polarity, polarity_symbol, polarity_name, sign_leq,
+    sign_join, sign_mul, sign_add, weaken_sign, is_strict_sign, is_weak_sign,
+    is_definite_sign, path_polarity
 # The diagram
 export AbstractCausalLoopDiagram, CausalLoopDiagram, LinkSpec, link, delayed,
-       causal_loop_diagram, add_factor!, add_link!
+    causal_loop_diagram, add_factor!, add_link!
 export nfactors, nlinks, factor_names, factor_name, has_factor, factor_id, link_table,
-       has_link, link_polarity, link_delay, polarity_matrix, delay_matrix
+    has_link, link_polarity, link_delay, polarity_matrix, delay_matrix
 # Loops
 export Loop, loops, loop_polarity, loop_length, loop_summary, delayed_loops,
-       instantaneous_loops, reinforcing, balancing, is_delayed
+    instantaneous_loops, reinforcing, balancing, is_delayed
 # Maps between diagrams
 export coarsen, collapse_lags, compare_diagrams, DiagramComparison, subdiagram
 # Open diagrams, refinement, Catlab ACSet bridge, and emergent feedback homology (ADR 0009)
 export OpenCausalLoopDiagram, open_cld, apex, input_variables, outputs, output_variables,
-       interface_variables, compose_open, glue_open, otimes_open, causal_loop_schema,
-       to_acset, from_acset, compose_open_catlab, glue_open_catlab, otimes_open_catlab,
-       refine_variable, betti1, EmergentFeedbackReport, emergent_feedback_homology,
-       emergent_loops
+    interface_variables, compose_open, glue_open, otimes_open, causal_loop_schema,
+    to_acset, from_acset, compose_open_catlab, glue_open_catlab, otimes_open_catlab,
+    refine_variable, betti1, EmergentFeedbackReport, emergent_feedback_homology,
+    emergent_loops
 # Motifs: the shapes a diagram is made of, and the census of them across a collection
 export MotifOccurrence, host_factors, motif_factors, occurrences, count_occurrences,
-       has_motif, motif_key, canonical_motif, MOTIF_LIBRARY, motif, motif_names,
-       MotifCount, motif_census
+    has_motif, motif_key, canonical_motif, MOTIF_LIBRARY, motif, motif_names,
+    MotifCount, motif_census
 # Drawing (pure-Julia DOT in core; `BayesianNetworks.to_graphviz` in extension)
 export to_dot
 # Qualitative stability, through ResilienceCore (re-exported: ResilienceCore owns them)
 export SignPattern, quasi_sign_stability, press_sign_determinacy
 # Qualitative press-perturbation management actions, scenarios, and EcologicalInterfaces verbs
 export AbstractEcologicalAction, NoIntervention, no_intervention, with_parameters,
-       apply_action, simulate, outcome
+    apply_action, simulate, outcome
 export PressAction, LinkIntervention, ResolveEdgeUncertainty, CompositeCLDAction,
-       CLDDecisionProblem, CLDSimulation, indeterminate_edges, cld_utility,
-       cld_decision_problem, edge_sign_study, edge_sign_experiment
+    CLDDecisionProblem, CLDSimulation, indeterminate_edges, cld_utility,
+    cld_decision_problem, edge_sign_study, edge_sign_experiment
 # Exceptions (ADR 0013): the root and the four concrete types under it
 export CausalLoopDiagramsError, UnknownFactorError, NotALoopError, TooManyLoopsError,
-       TooManyOccurrencesError
+    TooManyOccurrencesError
 
 include("polarity.jl")
 include("errors.jl")

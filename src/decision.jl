@@ -45,15 +45,15 @@ PressAction(:P => -2.0)
 ```
 """
 struct PressAction <: AbstractEcologicalAction
-    presses::Vector{Pair{Symbol,Float64}}
+    presses::Vector{Pair{Symbol, Float64}}
     cost::Float64
 
-    function PressAction(presses::AbstractVector{<:Pair{Symbol,<:Real}}; cost::Real=0.0)
+    function PressAction(presses::AbstractVector{<:Pair{Symbol, <:Real}}; cost::Real = 0.0)
         isempty(presses) &&
             throw(ArgumentError("PressAction requires at least one factor => magnitude pair"))
         c = _validate_cost(cost)
         seen = Set{Symbol}()
-        out = Pair{Symbol,Float64}[]
+        out = Pair{Symbol, Float64}[]
         sizehint!(out, length(presses))
         for p in presses
             f = first(p)
@@ -69,23 +69,27 @@ struct PressAction <: AbstractEcologicalAction
     end
 end
 
-function PressAction(factor::Symbol, magnitude::Real=1.0; cost::Real=0.0)
-    return PressAction([factor => Float64(magnitude)]; cost=cost)
+function PressAction(factor::Symbol, magnitude::Real = 1.0; cost::Real = 0.0)
+    return PressAction([factor => Float64(magnitude)]; cost = cost)
 end
 
-function PressAction(factor::Symbol, p::Polarity; magnitude::Real=1.0, cost::Real=0.0)
+function PressAction(factor::Symbol, p::Polarity; magnitude::Real = 1.0, cost::Real = 0.0)
     is_definite_sign(p) ||
-        throw(ArgumentError("PressAction polarity must be definite (POSITIVE, NEGATIVE or " *
-                            "NO_EFFECT); got $(polarity_name(p))"))
+        throw(
+        ArgumentError(
+            "PressAction polarity must be definite (POSITIVE, NEGATIVE or " *
+                "NO_EFFECT); got $(polarity_name(p))"
+        )
+    )
     mag = abs(Float64(magnitude))
     isfinite(mag) ||
         throw(ArgumentError("press magnitude must be finite, got $(magnitude)"))
     signed = p == POSITIVE ? mag : (p == NEGATIVE ? -mag : 0.0)
-    return PressAction([factor => signed]; cost=cost)
+    return PressAction([factor => signed]; cost = cost)
 end
 
-function PressAction(presses::NamedTuple; cost::Real=0.0)
-    return PressAction([Symbol(k) => Float64(v) for (k, v) in pairs(presses)]; cost=cost)
+function PressAction(presses::NamedTuple; cost::Real = 0.0)
+    return PressAction([Symbol(k) => Float64(v) for (k, v) in pairs(presses)]; cost = cost)
 end
 
 function Base.:(==)(a::PressAction, b::PressAction)
@@ -102,8 +106,10 @@ function Base.show(io::IO, a::PressAction)
         p = only(a.presses)
         print(io, repr(first(p)), " => ", last(p))
     else
-        print(io, "[", join(["$(repr(first(p))) => $(last(p))" for p in a.presses], ", "),
-              "]")
+        print(
+            io, "[", join(["$(repr(first(p))) => $(last(p))" for p in a.presses], ", "),
+            "]"
+        )
     end
     a.cost == 0.0 || print(io, ", cost = ", a.cost)
     print(io, ")")
@@ -147,51 +153,79 @@ struct LinkIntervention <: AbstractEcologicalAction
     source::Symbol
     target::Symbol
     operation::Symbol
-    polarity::Union{Nothing,Polarity}
+    polarity::Union{Nothing, Polarity}
     delay::Bool
     cost::Float64
 
-    function LinkIntervention(source::Symbol, target::Symbol, operation::Symbol;
-                              polarity::Union{Nothing,Polarity}=nothing,
-                              delay::Bool=false, cost::Real=0.0)
+    function LinkIntervention(
+            source::Symbol, target::Symbol, operation::Symbol;
+            polarity::Union{Nothing, Polarity} = nothing,
+            delay::Bool = false, cost::Real = 0.0
+        )
         operation in _LINK_OPERATIONS ||
-            throw(ArgumentError("LinkIntervention operation must be one of " *
-                                "$(_LINK_OPERATIONS); got $(repr(operation))"))
+            throw(
+            ArgumentError(
+                "LinkIntervention operation must be one of " *
+                    "$(_LINK_OPERATIONS); got $(repr(operation))"
+            )
+        )
         if operation === :add || operation === :set_polarity
             polarity === nothing &&
-                throw(ArgumentError("LinkIntervention operation $(repr(operation)) " *
-                                    "requires a `polarity` keyword argument"))
+                throw(
+                ArgumentError(
+                    "LinkIntervention operation $(repr(operation)) " *
+                        "requires a `polarity` keyword argument"
+                )
+            )
         else
             polarity === nothing ||
-                throw(ArgumentError("LinkIntervention operation $(repr(operation)) does " *
-                                    "not accept a `polarity` argument"))
+                throw(
+                ArgumentError(
+                    "LinkIntervention operation $(repr(operation)) does " *
+                        "not accept a `polarity` argument"
+                )
+            )
         end
         return new(source, target, operation, polarity, delay, _validate_cost(cost))
     end
 end
 
-function LinkIntervention(source::Symbol, target::Symbol, polarity::Polarity;
-                          delay::Bool=false, cost::Real=0.0)
-    return LinkIntervention(source, target, :set_polarity; polarity=polarity, delay=delay,
-                            cost=cost)
+function LinkIntervention(
+        source::Symbol, target::Symbol, polarity::Polarity;
+        delay::Bool = false, cost::Real = 0.0
+    )
+    return LinkIntervention(
+        source, target, :set_polarity; polarity = polarity, delay = delay,
+        cost = cost
+    )
 end
 
 function Base.:(==)(a::LinkIntervention, b::LinkIntervention)
     return a.source == b.source && a.target == b.target && a.operation == b.operation &&
-           a.polarity == b.polarity && a.delay == b.delay && a.cost == b.cost
+        a.polarity == b.polarity && a.delay == b.delay && a.cost == b.cost
 end
 
 function Base.hash(a::LinkIntervention, h::UInt)
-    return hash(a.cost,
-                hash(a.delay,
-                     hash(a.polarity,
-                          hash(a.operation,
-                               hash(a.target, hash(a.source, hash(:LinkIntervention, h)))))))
+    return hash(
+        a.cost,
+        hash(
+            a.delay,
+            hash(
+                a.polarity,
+                hash(
+                    a.operation,
+                    hash(a.target, hash(a.source, hash(:LinkIntervention, h)))
+                )
+            )
+        )
+    )
 end
 
 function Base.show(io::IO, a::LinkIntervention)
-    print(io, "LinkIntervention(", repr(a.source), " -> ", repr(a.target), ", ",
-          repr(a.operation))
+    print(
+        io, "LinkIntervention(", repr(a.source), " -> ", repr(a.target), ", ",
+        repr(a.operation)
+    )
     if a.polarity !== nothing
         print(io, ", ", polarity_symbol(a.polarity), ", delay = ", a.delay)
     end
@@ -224,30 +258,42 @@ struct ResolveEdgeUncertainty <: AbstractEcologicalAction
     polarity::Polarity
     cost::Float64
 
-    function ResolveEdgeUncertainty(source::Symbol, target::Symbol, polarity::Polarity;
-                                    cost::Real=0.0)
+    function ResolveEdgeUncertainty(
+            source::Symbol, target::Symbol, polarity::Polarity;
+            cost::Real = 0.0
+        )
         is_definite_sign(polarity) ||
-            throw(ArgumentError("ResolveEdgeUncertainty requires a definite polarity " *
-                                "(POSITIVE, NEGATIVE or NO_EFFECT); got " *
-                                "$(polarity_name(polarity))"))
+            throw(
+            ArgumentError(
+                "ResolveEdgeUncertainty requires a definite polarity " *
+                    "(POSITIVE, NEGATIVE or NO_EFFECT); got " *
+                    "$(polarity_name(polarity))"
+            )
+        )
         return new(source, target, polarity, _validate_cost(cost))
     end
 end
 
 function Base.:(==)(a::ResolveEdgeUncertainty, b::ResolveEdgeUncertainty)
     return a.source == b.source && a.target == b.target && a.polarity == b.polarity &&
-           a.cost == b.cost
+        a.cost == b.cost
 end
 
 function Base.hash(a::ResolveEdgeUncertainty, h::UInt)
-    return hash(a.cost,
-                hash(a.polarity,
-                     hash(a.target, hash(a.source, hash(:ResolveEdgeUncertainty, h)))))
+    return hash(
+        a.cost,
+        hash(
+            a.polarity,
+            hash(a.target, hash(a.source, hash(:ResolveEdgeUncertainty, h)))
+        )
+    )
 end
 
 function Base.show(io::IO, a::ResolveEdgeUncertainty)
-    print(io, "ResolveEdgeUncertainty(", repr(a.source), " -> ", repr(a.target), ", ",
-          polarity_symbol(a.polarity))
+    print(
+        io, "ResolveEdgeUncertainty(", repr(a.source), " -> ", repr(a.target), ", ",
+        polarity_symbol(a.polarity)
+    )
     a.cost == 0.0 || print(io, ", cost = ", a.cost)
     print(io, ")")
     return nothing
@@ -269,15 +315,19 @@ struct CompositeCLDAction <: AbstractEcologicalAction
     actions::Vector{AbstractEcologicalAction}
     cost::Float64
 
-    function CompositeCLDAction(actions::AbstractVector{<:AbstractEcologicalAction};
-                                cost::Real=0.0)
+    function CompositeCLDAction(
+            actions::AbstractVector{<:AbstractEcologicalAction};
+            cost::Real = 0.0
+        )
         return new(AbstractEcologicalAction[a for a in actions], _validate_cost(cost))
     end
 end
 
-function CompositeCLDAction(actions::Tuple{Vararg{AbstractEcologicalAction}};
-                            cost::Real=0.0)
-    return CompositeCLDAction(AbstractEcologicalAction[actions...]; cost=cost)
+function CompositeCLDAction(
+        actions::Tuple{Vararg{AbstractEcologicalAction}};
+        cost::Real = 0.0
+    )
+    return CompositeCLDAction(AbstractEcologicalAction[actions...]; cost = cost)
 end
 
 function Base.:(==)(a::CompositeCLDAction, b::CompositeCLDAction)
@@ -289,8 +339,10 @@ function Base.hash(a::CompositeCLDAction, h::UInt)
 end
 
 function Base.show(io::IO, a::CompositeCLDAction)
-    print(io, "CompositeCLDAction(", length(a.actions), " action",
-          length(a.actions) == 1 ? "" : "s")
+    print(
+        io, "CompositeCLDAction(", length(a.actions), " action",
+        length(a.actions) == 1 ? "" : "s"
+    )
     a.cost == 0.0 || print(io, ", cost = ", a.cost)
     print(io, ")")
     return nothing
@@ -310,7 +362,7 @@ function indeterminate_edges(cld::AbstractCausalLoopDiagram)
     fnames = factor_names(cld)
     P = polarity_matrix(cld)
     n = length(fnames)
-    out = Tuple{Symbol,Symbol}[]
+    out = Tuple{Symbol, Symbol}[]
     for i in 1:n, j in 1:n
         P[i, j] == INDETERMINATE && push!(out, (fnames[i], fnames[j]))
     end
@@ -323,7 +375,7 @@ function _copy_cld(cld::AbstractCausalLoopDiagram)
         add_factor!(out, f)
     end
     for row in link_table(cld)
-        add_link!(out, row.source, row.target, row.polarity; delay=row.delay)
+        add_link!(out, row.source, row.target, row.polarity; delay = row.delay)
     end
     return out
 end
@@ -334,11 +386,13 @@ function _require_edge_factors(cld::AbstractCausalLoopDiagram, src::Symbol, dst:
     return nothing
 end
 
-function _add_edge_pure(cld::CausalLoopDiagram, src::Symbol, dst::Symbol, pol::Polarity;
-                        delay::Bool=false)
+function _add_edge_pure(
+        cld::CausalLoopDiagram, src::Symbol, dst::Symbol, pol::Polarity;
+        delay::Bool = false
+    )
     _require_edge_factors(cld, src, dst)
     out = _copy_cld(cld)
-    add_link!(out, src, dst, pol; delay=delay)
+    add_link!(out, src, dst, pol; delay = delay)
     return out
 end
 
@@ -350,13 +404,15 @@ function _remove_edge_pure(cld::CausalLoopDiagram, src::Symbol, dst::Symbol)
     end
     for row in link_table(cld)
         (row.source == src && row.target == dst) && continue
-        add_link!(out, row.source, row.target, row.polarity; delay=row.delay)
+        add_link!(out, row.source, row.target, row.polarity; delay = row.delay)
     end
     return out
 end
 
-function _set_edge_polarity_pure(cld::CausalLoopDiagram, src::Symbol, dst::Symbol,
-                                 pol::Polarity; delay::Union{Nothing,Bool}=nothing)
+function _set_edge_polarity_pure(
+        cld::CausalLoopDiagram, src::Symbol, dst::Symbol,
+        pol::Polarity; delay::Union{Nothing, Bool} = nothing
+    )
     _require_edge_factors(cld, src, dst)
     existing_delay = false
     out = CausalLoopDiagram()
@@ -368,25 +424,29 @@ function _set_edge_polarity_pure(cld::CausalLoopDiagram, src::Symbol, dst::Symbo
             existing_delay |= row.delay
             continue
         end
-        add_link!(out, row.source, row.target, row.polarity; delay=row.delay)
+        add_link!(out, row.source, row.target, row.polarity; delay = row.delay)
     end
     dflag = delay === nothing ? existing_delay : delay
-    add_link!(out, src, dst, pol; delay=dflag)
+    add_link!(out, src, dst, pol; delay = dflag)
     return out
 end
 
 function _reverse_edge_pure(cld::CausalLoopDiagram, src::Symbol, dst::Symbol)
     _require_edge_factors(cld, src, dst)
     has_link(cld, src, dst) ||
-        throw(ArgumentError("cannot reverse link $(repr(src)) -> $(repr(dst)): no such " *
-                            "link exists in the diagram"))
+        throw(
+        ArgumentError(
+            "cannot reverse link $(repr(src)) -> $(repr(dst)): no such " *
+                "link exists in the diagram"
+        )
+    )
     out = CausalLoopDiagram()
     for f in factor_names(cld)
         add_factor!(out, f)
     end
     for row in link_table(cld)
         pol = (row.source == src && row.target == dst) ? -row.polarity : row.polarity
-        add_link!(out, row.source, row.target, pol; delay=row.delay)
+        add_link!(out, row.source, row.target, pol; delay = row.delay)
     end
     return out
 end
@@ -412,7 +472,7 @@ function _normalize_targets(cld::CausalLoopDiagram, target, targets)
     target !== nothing && targets !== nothing &&
         throw(ArgumentError("specify at most one of `target` or `targets`"))
     fnames = factor_names(cld)
-    out = Pair{Symbol,Float64}[]
+    out = Pair{Symbol, Float64}[]
     if target !== nothing
         t = Symbol(target)
         has_factor(cld, t) || throw(UnknownFactorError(t, fnames))
@@ -458,7 +518,7 @@ end
 
 function _normalize_press(cld::CausalLoopDiagram, press)
     fnames = factor_names(cld)
-    acc = OrderedDict{Symbol,Float64}()
+    acc = OrderedDict{Symbol, Float64}()
     if press isa PressAction
         for (f, m) in press.presses
             has_factor(cld, f) || throw(UnknownFactorError(f, fnames))
@@ -476,8 +536,12 @@ function _normalize_press(cld::CausalLoopDiagram, press)
     else
         for item in press
             item isa Pair ||
-                throw(ArgumentError("press entries must be `factor => magnitude` pairs; " *
-                                    "got $(typeof(item))"))
+                throw(
+                ArgumentError(
+                    "press entries must be `factor => magnitude` pairs; " *
+                        "got $(typeof(item))"
+                )
+            )
             f = Symbol(first(item))
             has_factor(cld, f) || throw(UnknownFactorError(f, fnames))
             m = Float64(last(item))
@@ -486,15 +550,19 @@ function _normalize_press(cld::CausalLoopDiagram, press)
             acc[f] = get(acc, f, 0.0) + m
         end
     end
-    return Pair{Symbol,Float64}[f => m for (f, m) in acc]
+    return Pair{Symbol, Float64}[f => m for (f, m) in acc]
 end
 
 function _normalize_edge_weights(cld::CausalLoopDiagram, ew)
-    out = Dict{Tuple{Symbol,Symbol},Float64}()
+    out = Dict{Tuple{Symbol, Symbol}, Float64}()
     for (k, v) in pairs(ew)
-        (k isa Tuple{Symbol,Symbol}) ||
-            throw(ArgumentError("edge_weights keys must be `(source, target)` tuples of " *
-                                "Symbols; got $(repr(k))"))
+        (k isa Tuple{Symbol, Symbol}) ||
+            throw(
+            ArgumentError(
+                "edge_weights keys must be `(source, target)` tuples of " *
+                    "Symbols; got $(repr(k))"
+            )
+        )
         _require_edge_factors(cld, k[1], k[2])
         w = Float64(v)
         isfinite(w) ||
@@ -505,12 +573,16 @@ function _normalize_edge_weights(cld::CausalLoopDiagram, ew)
 end
 
 function _normalize_edge_param_map(cld::CausalLoopDiagram, mp)
-    out = Dict{Symbol,Tuple{Symbol,Symbol}}()
+    out = Dict{Symbol, Tuple{Symbol, Symbol}}()
     for (k, v) in pairs(mp)
         sym = Symbol(k)
-        (v isa Tuple{Symbol,Symbol}) ||
-            throw(ArgumentError("edge parameter $(repr(sym)) must map to a " *
-                                "`(source, target)` tuple of Symbols; got $(repr(v))"))
+        (v isa Tuple{Symbol, Symbol}) ||
+            throw(
+            ArgumentError(
+                "edge parameter $(repr(sym)) must map to a " *
+                    "`(source, target)` tuple of Symbols; got $(repr(v))"
+            )
+        )
         _require_edge_factors(cld, v[1], v[2])
         out[sym] = v
     end
@@ -560,58 +632,76 @@ for press-perturbation and structural management analysis through `EcologicalInt
 """
 struct CLDDecisionProblem
     diagram::CausalLoopDiagram
-    targets::Vector{Pair{Symbol,Float64}}
-    press::Vector{Pair{Symbol,Float64}}
+    targets::Vector{Pair{Symbol, Float64}}
+    press::Vector{Pair{Symbol, Float64}}
     samples::Int
     self_regulation::Symbol
     self_regulation_scale::Float64
     collapse::Bool
     response_clip::Float64
-    edge_weights::Dict{Tuple{Symbol,Symbol},Float64}
-    edge_sign_params::Dict{Symbol,Tuple{Symbol,Symbol}}
-    edge_weight_params::Dict{Symbol,Tuple{Symbol,Symbol}}
-    edge_params::Dict{Symbol,Tuple{Symbol,Symbol}}
+    edge_weights::Dict{Tuple{Symbol, Symbol}, Float64}
+    edge_sign_params::Dict{Symbol, Tuple{Symbol, Symbol}}
+    edge_weight_params::Dict{Symbol, Tuple{Symbol, Symbol}}
+    edge_params::Dict{Symbol, Tuple{Symbol, Symbol}}
     action_cost::Float64
 
-    function CLDDecisionProblem(diagram::CausalLoopDiagram,
-                                targets::Vector{Pair{Symbol,Float64}},
-                                press::Vector{Pair{Symbol,Float64}}, samples::Int,
-                                self_regulation::Symbol, self_regulation_scale::Float64,
-                                collapse::Bool, response_clip::Float64,
-                                edge_weights::Dict{Tuple{Symbol,Symbol},Float64},
-                                edge_sign_params::Dict{Symbol,Tuple{Symbol,Symbol}},
-                                edge_weight_params::Dict{Symbol,Tuple{Symbol,Symbol}},
-                                edge_params::Dict{Symbol,Tuple{Symbol,Symbol}},
-                                action_cost::Float64)
+    function CLDDecisionProblem(
+            diagram::CausalLoopDiagram,
+            targets::Vector{Pair{Symbol, Float64}},
+            press::Vector{Pair{Symbol, Float64}}, samples::Int,
+            self_regulation::Symbol, self_regulation_scale::Float64,
+            collapse::Bool, response_clip::Float64,
+            edge_weights::Dict{Tuple{Symbol, Symbol}, Float64},
+            edge_sign_params::Dict{Symbol, Tuple{Symbol, Symbol}},
+            edge_weight_params::Dict{Symbol, Tuple{Symbol, Symbol}},
+            edge_params::Dict{Symbol, Tuple{Symbol, Symbol}},
+            action_cost::Float64
+        )
         nfactors(diagram) >= 1 ||
             throw(ArgumentError("CLDDecisionProblem requires a diagram with at least one factor"))
         samples >= 1 || throw(ArgumentError("samples must be at least 1, got $(samples)"))
         self_regulation in (:all_negative, :as_drawn) ||
-            throw(ArgumentError("self_regulation must be :all_negative or :as_drawn, got " *
-                                "$(repr(self_regulation))"))
+            throw(
+            ArgumentError(
+                "self_regulation must be :all_negative or :as_drawn, got " *
+                    "$(repr(self_regulation))"
+            )
+        )
         (isfinite(self_regulation_scale) && self_regulation_scale > 0.0) ||
-            throw(ArgumentError("self_regulation_scale must be positive and finite, got " *
-                                "$(self_regulation_scale)"))
+            throw(
+            ArgumentError(
+                "self_regulation_scale must be positive and finite, got " *
+                    "$(self_regulation_scale)"
+            )
+        )
         (isfinite(response_clip) && response_clip > 0.0) ||
-            throw(ArgumentError("response_clip must be positive and finite, got " *
-                                "$(response_clip)"))
+            throw(
+            ArgumentError(
+                "response_clip must be positive and finite, got " *
+                    "$(response_clip)"
+            )
+        )
         _validate_cost(action_cost)
-        return new(diagram, targets, press, samples, self_regulation,
-                   self_regulation_scale, collapse, response_clip, edge_weights,
-                   edge_sign_params, edge_weight_params, edge_params, action_cost)
+        return new(
+            diagram, targets, press, samples, self_regulation,
+            self_regulation_scale, collapse, response_clip, edge_weights,
+            edge_sign_params, edge_weight_params, edge_params, action_cost
+        )
     end
 end
 
-function CLDDecisionProblem(cld::AbstractCausalLoopDiagram; target=nothing, targets=nothing,
-                            press=Pair{Symbol,Float64}[], samples::Integer=500,
-                            self_regulation::Symbol=:all_negative,
-                            self_regulation_scale::Real=1.0, collapse::Bool=true,
-                            response_clip::Real=10.0,
-                            edge_weights=Dict{Tuple{Symbol,Symbol},Float64}(),
-                            edge_sign_params=Dict{Symbol,Tuple{Symbol,Symbol}}(),
-                            edge_weight_params=Dict{Symbol,Tuple{Symbol,Symbol}}(),
-                            edge_params=Dict{Symbol,Tuple{Symbol,Symbol}}(),
-                            action_cost::Real=0.0)
+function CLDDecisionProblem(
+        cld::AbstractCausalLoopDiagram; target = nothing, targets = nothing,
+        press = Pair{Symbol, Float64}[], samples::Integer = 500,
+        self_regulation::Symbol = :all_negative,
+        self_regulation_scale::Real = 1.0, collapse::Bool = true,
+        response_clip::Real = 10.0,
+        edge_weights = Dict{Tuple{Symbol, Symbol}, Float64}(),
+        edge_sign_params = Dict{Symbol, Tuple{Symbol, Symbol}}(),
+        edge_weight_params = Dict{Symbol, Tuple{Symbol, Symbol}}(),
+        edge_params = Dict{Symbol, Tuple{Symbol, Symbol}}(),
+        action_cost::Real = 0.0
+    )
     d = collapse ? collapse_lags(cld) : _copy_cld(cld)
     nfactors(d) >= 1 ||
         throw(ArgumentError("CLDDecisionProblem requires a diagram with at least one factor"))
@@ -621,31 +711,43 @@ function CLDDecisionProblem(cld::AbstractCausalLoopDiagram; target=nothing, targ
     esp = _normalize_edge_param_map(d, edge_sign_params)
     ewp = _normalize_edge_param_map(d, edge_weight_params)
     ep = _normalize_edge_param_map(d, edge_params)
-    return CLDDecisionProblem(d, tvec, pvec, Int(samples), self_regulation,
-                              Float64(self_regulation_scale), collapse,
-                              Float64(response_clip), ew, esp, ewp, ep,
-                              _validate_cost(action_cost))
+    return CLDDecisionProblem(
+        d, tvec, pvec, Int(samples), self_regulation,
+        Float64(self_regulation_scale), collapse,
+        Float64(response_clip), ew, esp, ewp, ep,
+        _validate_cost(action_cost)
+    )
 end
 
 function Base.show(io::IO, prob::CLDDecisionProblem)
-    print(io, "CLDDecisionProblem(", nfactors(prob.diagram), " factors, ",
-          nlinks(prob.diagram), " links, ", length(indeterminate_edges(prob.diagram)),
-          " indeterminate, samples = ", prob.samples, ")")
+    print(
+        io, "CLDDecisionProblem(", nfactors(prob.diagram), " factors, ",
+        nlinks(prob.diagram), " links, ", length(indeterminate_edges(prob.diagram)),
+        " indeterminate, samples = ", prob.samples, ")"
+    )
     return nothing
 end
 
 function Base.show(io::IO, ::MIME"text/plain", prob::CLDDecisionProblem)
-    println(io, "CLDDecisionProblem with ", nfactors(prob.diagram), " factors and ",
-            nlinks(prob.diagram), " links")
-    println(io, "  targets: ",
-            join(["$(first(p)) => $(last(p))" for p in prob.targets], ", "))
+    println(
+        io, "CLDDecisionProblem with ", nfactors(prob.diagram), " factors and ",
+        nlinks(prob.diagram), " links"
+    )
+    println(
+        io, "  targets: ",
+        join(["$(first(p)) => $(last(p))" for p in prob.targets], ", ")
+    )
     if !isempty(prob.press)
-        println(io, "  press: ",
-                join(["$(first(p)) => $(last(p))" for p in prob.press], ", "))
+        println(
+            io, "  press: ",
+            join(["$(first(p)) => $(last(p))" for p in prob.press], ", ")
+        )
     end
-    println(io, "  samples: ", prob.samples, ", self_regulation: ", prob.self_regulation,
-            ", indeterminate_edges: ", length(indeterminate_edges(prob.diagram)),
-            ", action_cost: ", prob.action_cost)
+    println(
+        io, "  samples: ", prob.samples, ", self_regulation: ", prob.self_regulation,
+        ", indeterminate_edges: ", length(indeterminate_edges(prob.diagram)),
+        ", action_cost: ", prob.action_cost
+    )
     return nothing
 end
 
@@ -664,8 +766,8 @@ per-factor press summaries (`factor_names`, `factor_pos_prob`, `factor_neg_prob`
 """
 struct CLDSimulation
     factor_names::Vector{Symbol}
-    targets::Vector{Pair{Symbol,Float64}}
-    press::Vector{Pair{Symbol,Float64}}
+    targets::Vector{Pair{Symbol, Float64}}
+    press::Vector{Pair{Symbol, Float64}}
     samples::Int
     n_stable::Int
     stability::Float64
@@ -685,23 +787,33 @@ struct CLDSimulation
 end
 
 function Base.show(io::IO, s::CLDSimulation)
-    print(io, "CLDSimulation(stable = ", s.n_stable, "/", s.samples, ", net_sign = ",
-          round(s.net_response_sign; digits=4), ", indeterminate = ",
-          s.indeterminate_links, ")")
+    print(
+        io, "CLDSimulation(stable = ", s.n_stable, "/", s.samples, ", net_sign = ",
+        round(s.net_response_sign; digits = 4), ", indeterminate = ",
+        s.indeterminate_links, ")"
+    )
     return nothing
 end
 
 function Base.show(io::IO, ::MIME"text/plain", s::CLDSimulation)
-    println(io, "CLDSimulation (", s.n_stable, "/", s.samples, " stable, ",
-            round(100 * s.stability; digits=1), "%)")
-    println(io, "  net_response_sign: ", round(s.net_response_sign; digits=4),
-            " (P(+) = ", round(s.positive_probability; digits=4), ", P(-) = ",
-            round(s.negative_probability; digits=4), ", determinacy = ",
-            round(s.determinacy; digits=4), ")")
-    println(io, "  mean_response: ", round(s.mean_response; digits=4),
-            ", median_response: ", round(s.median_response; digits=4))
-    println(io, "  indeterminate_links: ", s.indeterminate_links, ", action_cost: ",
-            s.action_cost)
+    println(
+        io, "CLDSimulation (", s.n_stable, "/", s.samples, " stable, ",
+        round(100 * s.stability; digits = 1), "%)"
+    )
+    println(
+        io, "  net_response_sign: ", round(s.net_response_sign; digits = 4),
+        " (P(+) = ", round(s.positive_probability; digits = 4), ", P(-) = ",
+        round(s.negative_probability; digits = 4), ", determinacy = ",
+        round(s.determinacy; digits = 4), ")"
+    )
+    println(
+        io, "  mean_response: ", round(s.mean_response; digits = 4),
+        ", median_response: ", round(s.median_response; digits = 4)
+    )
+    println(
+        io, "  indeterminate_links: ", s.indeterminate_links, ", action_cost: ",
+        s.action_cost
+    )
     return nothing
 end
 
@@ -724,18 +836,22 @@ function _match_auto_edge_key(cld::CausalLoopDiagram, key::Symbol)
     return nothing
 end
 
-function _apply_edge_sign_override(d::CausalLoopDiagram,
-                                   ew::Dict{Tuple{Symbol,Symbol},Float64},
-                                   edge::Tuple{Symbol,Symbol}, val)
+function _apply_edge_sign_override(
+        d::CausalLoopDiagram,
+        ew::Dict{Tuple{Symbol, Symbol}, Float64},
+        edge::Tuple{Symbol, Symbol}, val
+    )
     pol = _parse_polarity_value(val)
     d2 = _set_edge_polarity_pure(d, edge[1], edge[2], pol)
     delete!(ew, edge)
     return d2
 end
 
-function _apply_edge_weight_override(d::CausalLoopDiagram,
-                                     ew::Dict{Tuple{Symbol,Symbol},Float64},
-                                     edge::Tuple{Symbol,Symbol}, val)
+function _apply_edge_weight_override(
+        d::CausalLoopDiagram,
+        ew::Dict{Tuple{Symbol, Symbol}, Float64},
+        edge::Tuple{Symbol, Symbol}, val
+    )
     w = Float64(val)
     isfinite(w) ||
         throw(ArgumentError("edge weight for $(edge) must be finite, got $(val)"))
@@ -745,19 +861,23 @@ function _apply_edge_weight_override(d::CausalLoopDiagram,
     return d2
 end
 
-function _clone_problem(prob::CLDDecisionProblem; diagram=prob.diagram,
-                        targets=prob.targets, press=prob.press, samples=prob.samples,
-                        self_regulation=prob.self_regulation,
-                        self_regulation_scale=prob.self_regulation_scale,
-                        collapse=prob.collapse, response_clip=prob.response_clip,
-                        edge_weights=prob.edge_weights,
-                        edge_sign_params=prob.edge_sign_params,
-                        edge_weight_params=prob.edge_weight_params,
-                        edge_params=prob.edge_params, action_cost=prob.action_cost)
-    return CLDDecisionProblem(diagram, copy(targets), copy(press), samples,
-                              self_regulation, self_regulation_scale, collapse,
-                              response_clip, copy(edge_weights), copy(edge_sign_params),
-                              copy(edge_weight_params), copy(edge_params), action_cost)
+function _clone_problem(
+        prob::CLDDecisionProblem; diagram = prob.diagram,
+        targets = prob.targets, press = prob.press, samples = prob.samples,
+        self_regulation = prob.self_regulation,
+        self_regulation_scale = prob.self_regulation_scale,
+        collapse = prob.collapse, response_clip = prob.response_clip,
+        edge_weights = prob.edge_weights,
+        edge_sign_params = prob.edge_sign_params,
+        edge_weight_params = prob.edge_weight_params,
+        edge_params = prob.edge_params, action_cost = prob.action_cost
+    )
+    return CLDDecisionProblem(
+        diagram, copy(targets), copy(press), samples,
+        self_regulation, self_regulation_scale, collapse,
+        response_clip, copy(edge_weights), copy(edge_sign_params),
+        copy(edge_weight_params), copy(edge_params), action_cost
+    )
 end
 
 EcologicalInterfaces.with_parameters(prob::CLDDecisionProblem, ::Nothing) = prob
@@ -817,8 +937,12 @@ function EcologicalInterfaces.with_parameters(prob::CLDDecisionProblem, θ::Name
             elseif v isa Real
                 sr_scale = Float64(v)
             else
-                throw(ArgumentError("self_regulation parameter must be a Symbol or " *
-                                    "positive Real, got $(typeof(v))"))
+                throw(
+                    ArgumentError(
+                        "self_regulation parameter must be a Symbol or " *
+                            "positive Real, got $(typeof(v))"
+                    )
+                )
             end
         elseif k === :self_regulation_scale
             sr_scale = Float64(v)
@@ -826,7 +950,7 @@ function EcologicalInterfaces.with_parameters(prob::CLDDecisionProblem, θ::Name
             ps = Float64(v)
             isfinite(ps) ||
                 throw(ArgumentError("press_scale must be finite, got $(v)"))
-            press_vec = Pair{Symbol,Float64}[f => m * ps for (f, m) in press_vec]
+            press_vec = Pair{Symbol, Float64}[f => m * ps for (f, m) in press_vec]
         elseif k === :samples
             samples = Int(v)
         else
@@ -843,9 +967,11 @@ function EcologicalInterfaces.with_parameters(prob::CLDDecisionProblem, θ::Name
         end
     end
 
-    return _clone_problem(prob; diagram=d, press=press_vec, samples=samples,
-                          self_regulation=sr, self_regulation_scale=sr_scale,
-                          edge_weights=ew)
+    return _clone_problem(
+        prob; diagram = d, press = press_vec, samples = samples,
+        self_regulation = sr, self_regulation_scale = sr_scale,
+        edge_weights = ew
+    )
 end
 
 EcologicalInterfaces.apply_action(prob::CLDDecisionProblem, ::Nothing) = prob
@@ -863,28 +989,37 @@ accumulating `action.cost` into `action_cost` without mutating `prob`.
 """
 function EcologicalInterfaces.apply_action(prob::CLDDecisionProblem, act::PressAction)
     fnames = factor_names(prob.diagram)
-    acc = OrderedDict{Symbol,Float64}(f => m for (f, m) in prob.press)
+    acc = OrderedDict{Symbol, Float64}(f => m for (f, m) in prob.press)
     for (f, m) in act.presses
         has_factor(prob.diagram, f) || throw(UnknownFactorError(f, fnames))
         acc[f] = get(acc, f, 0.0) + m
     end
-    press_vec = Pair{Symbol,Float64}[f => m for (f, m) in acc]
-    return _clone_problem(prob; press=press_vec, action_cost=prob.action_cost + act.cost)
+    press_vec = Pair{Symbol, Float64}[f => m for (f, m) in acc]
+    return _clone_problem(prob; press = press_vec, action_cost = prob.action_cost + act.cost)
 end
 
 function EcologicalInterfaces.apply_action(prob::CLDDecisionProblem, act::LinkIntervention)
     edge = (act.source, act.target)
     ew = copy(prob.edge_weights)
+    pol = act.polarity
     if act.operation === :add
-        d = _add_edge_pure(prob.diagram, act.source, act.target, act.polarity;
-                           delay=act.delay)
+        pol === nothing &&
+            throw(ArgumentError("LinkIntervention operation :add requires a polarity"))
+        d = _add_edge_pure(
+            prob.diagram, act.source, act.target, pol;
+            delay = act.delay
+        )
         delete!(ew, edge)
     elseif act.operation === :remove
         d = _remove_edge_pure(prob.diagram, act.source, act.target)
         delete!(ew, edge)
     elseif act.operation === :set_polarity
-        d = _set_edge_polarity_pure(prob.diagram, act.source, act.target, act.polarity;
-                                    delay=act.delay)
+        pol === nothing &&
+            throw(ArgumentError("LinkIntervention operation :set_polarity requires a polarity"))
+        d = _set_edge_polarity_pure(
+            prob.diagram, act.source, act.target, pol;
+            delay = act.delay
+        )
         delete!(ew, edge)
     else # :reverse
         d = _reverse_edge_pure(prob.diagram, act.source, act.target)
@@ -892,27 +1027,35 @@ function EcologicalInterfaces.apply_action(prob::CLDDecisionProblem, act::LinkIn
             ew[edge] = -ew[edge]
         end
     end
-    return _clone_problem(prob; diagram=d, edge_weights=ew,
-                          action_cost=prob.action_cost + act.cost)
+    return _clone_problem(
+        prob; diagram = d, edge_weights = ew,
+        action_cost = prob.action_cost + act.cost
+    )
 end
 
-function EcologicalInterfaces.apply_action(prob::CLDDecisionProblem,
-                                           act::ResolveEdgeUncertainty)
+function EcologicalInterfaces.apply_action(
+        prob::CLDDecisionProblem,
+        act::ResolveEdgeUncertainty
+    )
     d = _set_edge_polarity_pure(prob.diagram, act.source, act.target, act.polarity)
     ew = copy(prob.edge_weights)
     delete!(ew, (act.source, act.target))
-    return _clone_problem(prob; diagram=d, edge_weights=ew,
-                          action_cost=prob.action_cost + act.cost)
+    return _clone_problem(
+        prob; diagram = d, edge_weights = ew,
+        action_cost = prob.action_cost + act.cost
+    )
 end
 
-function EcologicalInterfaces.apply_action(prob::CLDDecisionProblem,
-                                           act::CompositeCLDAction)
+function EcologicalInterfaces.apply_action(
+        prob::CLDDecisionProblem,
+        act::CompositeCLDAction
+    )
     cur = prob
     for sub in act.actions
         cur = EcologicalInterfaces.apply_action(cur, sub)
     end
     return act.cost == 0.0 ? cur :
-           _clone_problem(cur; action_cost=cur.action_cost + act.cost)
+        _clone_problem(cur; action_cost = cur.action_cost + act.cost)
 end
 
 function EcologicalInterfaces.apply_action(prob::CLDDecisionProblem, action::NamedTuple)
@@ -942,12 +1085,14 @@ Stable matrices (every eigenvalue having negative real part) are solved for the 
 press response `Δx = -J⁻¹ p`, and the weighted target objective `∑_t w_t Δx_t` is aggregated
 across all stable draws.
 """
-function EcologicalInterfaces.simulate(prob::CLDDecisionProblem;
-                                       rng::AbstractRNG=Random.default_rng())
+function EcologicalInterfaces.simulate(
+        prob::CLDDecisionProblem;
+        rng::AbstractRNG = Random.default_rng()
+    )
     d = prob.diagram
     fnames = factor_names(d)
     n = length(fnames)
-    idx = Dict{Symbol,Int}(f => i for (i, f) in enumerate(fnames))
+    idx = Dict{Symbol, Int}(f => i for (i, f) in enumerate(fnames))
     P = polarity_matrix(d)
     has_self = Bool[!isempty(_links_between(d, i, i)) for i in 1:n]
 
@@ -1027,7 +1172,7 @@ function EcologicalInterfaces.simulate(prob::CLDDecisionProblem;
         stable || continue
 
         dx = if has_press
-            F = lu(J; check=false)
+            F = lu(J; check = false)
             issuccess(F) || continue
             sol = -(F \ press_vec)
             all(isfinite, sol) || continue
@@ -1044,7 +1189,7 @@ function EcologicalInterfaces.simulate(prob::CLDDecisionProblem;
                 a > max_dx && (max_dx = a)
             end
         end
-        tol = 1e-10 * max(1.0, max_dx)
+        tol = 1.0e-10 * max(1.0, max_dx)
 
         obj = 0.0
         for i in 1:n
@@ -1086,9 +1231,11 @@ function EcologicalInterfaces.simulate(prob::CLDDecisionProblem;
     end
 
     indet = count(==(INDETERMINATE), P)
-    return CLDSimulation(fnames, copy(prob.targets), copy(prob.press), nsamp, n_stable,
-                         stability, pos_prob, neg_prob, zero_prob, net_sign, det, mean_resp,
-                         med_resp, f_pos, f_neg, f_mean, indet, nlinks(d), prob.action_cost)
+    return CLDSimulation(
+        fnames, copy(prob.targets), copy(prob.press), nsamp, n_stable,
+        stability, pos_prob, neg_prob, zero_prob, net_sign, det, mean_resp,
+        med_resp, f_pos, f_neg, f_mean, indet, nlinks(d), prob.action_cost
+    )
 end
 
 """
@@ -1112,13 +1259,15 @@ Extract a `NamedTuple` of finite `Float64` qualitative decision outcomes from a
 """
 function EcologicalInterfaces.outcome(sim::CLDSimulation)
     stable_resp = sim.stability * sim.net_response_sign
-    return (; net_response_sign=sim.net_response_sign,
-            positive_probability=sim.positive_probability,
-            negative_probability=sim.negative_probability, determinacy=sim.determinacy,
-            stability=sim.stability, stable_response=stable_resp,
-            mean_response=sim.mean_response, median_response=sim.median_response,
-            indeterminate_links=Float64(sim.indeterminate_links),
-            action_cost=sim.action_cost, net_utility=stable_resp - sim.action_cost)
+    return (;
+        net_response_sign = sim.net_response_sign,
+        positive_probability = sim.positive_probability,
+        negative_probability = sim.negative_probability, determinacy = sim.determinacy,
+        stability = sim.stability, stable_response = stable_resp,
+        mean_response = sim.mean_response, median_response = sim.median_response,
+        indeterminate_links = Float64(sim.indeterminate_links),
+        action_cost = sim.action_cost, net_utility = stable_resp - sim.action_cost,
+    )
 end
 
 function EcologicalInterfaces.outcome(::CLDDecisionProblem, sim::CLDSimulation)
@@ -1132,8 +1281,12 @@ end
 function _require_da_ext(fn::Symbol)
     ext = Base.get_extension(CausalLoopDiagrams, :CausalLoopDiagramsDecisionAnalysisExt)
     ext === nothing &&
-        throw(ArgumentError("$(fn) requires DecisionAnalysis to be loaded " *
-                            "(run `using DecisionAnalysis`)."))
+        throw(
+        ArgumentError(
+            "$(fn) requires DecisionAnalysis to be loaded " *
+                "(run `using DecisionAnalysis`)."
+        )
+    )
     return ext
 end
 
@@ -1153,7 +1306,7 @@ When `cost_weight != 0`, subtracts `cost_weight * o.action_cost` before scaling 
 
 Requires `DecisionAnalysis` to be loaded (triggers `CausalLoopDiagramsDecisionAnalysisExt`).
 """
-function cld_utility(metric::Symbol=:net_utility; kwargs...)
+function cld_utility(metric::Symbol = :net_utility; kwargs...)
     ext = _require_da_ext(:cld_utility)
     return ext._cld_utility(metric; kwargs...)
 end
@@ -1174,9 +1327,13 @@ random numbers (`seed`), converts the resulting `OutcomeTable` with `utility` (d
 
 Requires `DecisionAnalysis` to be loaded (triggers `CausalLoopDiagramsDecisionAnalysisExt`).
 """
-function cld_decision_problem(prob_or_cld::Union{CLDDecisionProblem,
-                                                 AbstractCausalLoopDiagram}, actions;
-                              kwargs...)
+function cld_decision_problem(
+        prob_or_cld::Union{
+            CLDDecisionProblem,
+            AbstractCausalLoopDiagram,
+        }, actions;
+        kwargs...
+    )
     ext = _require_da_ext(:cld_decision_problem)
     return ext._cld_decision_problem(prob_or_cld, actions; kwargs...)
 end

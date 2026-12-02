@@ -86,8 +86,10 @@ function Base.show(io::IO, loop::Loop)
     for f in loop.factors
         print(io, f, " -> ")
     end
-    print(io, first(loop.factors), " (", polarity_symbol(loop.polarity), ", ",
-          _loop_kind(loop), ", ", loop.delay ? "delayed" : "instantaneous", ")")
+    print(
+        io, first(loop.factors), " (", polarity_symbol(loop.polarity), ", ",
+        _loop_kind(loop), ", ", loop.delay ? "delayed" : "instantaneous", ")"
+    )
     return nothing
 end
 
@@ -138,7 +140,7 @@ julia> only(loops(cld))
 Hare -> Lynx -> Hare (-, balancing, delayed)
 ```
 """
-function loops(cld::AbstractCausalLoopDiagram; max_loops::Integer=1_000)
+function loops(cld::AbstractCausalLoopDiagram; max_loops::Integer = 1_000)
     n = nfactors(cld)
     names = factor_names(cld)
     signs = polarity_matrix(cld)
@@ -166,7 +168,7 @@ function loops(cld::AbstractCausalLoopDiagram; max_loops::Integer=1_000)
         end
         push!(out, Loop(names[cycle], p, d))
     end
-    sort!(out; by=loop -> (length(loop.factors), loop.factors))
+    sort!(out; by = loop -> (length(loop.factors), loop.factors))
     return out
 end
 
@@ -203,8 +205,8 @@ step with a delayed link and no live (non-[`NO_EFFECT`](@ref)) instantaneous par
 These are the loops a dynamic Bayesian network can hold as they stand, the delayed link
 becoming a lagged input.
 """
-function delayed_loops(cld::AbstractCausalLoopDiagram; max_loops::Integer=1_000)
-    return filter(is_delayed, loops(cld; max_loops=max_loops))
+function delayed_loops(cld::AbstractCausalLoopDiagram; max_loops::Integer = 1_000)
+    return filter(is_delayed, loops(cld; max_loops = max_loops))
 end
 
 """
@@ -219,8 +221,8 @@ does not help, because there is no slice boundary to put the closing link across
 Representing one means changing the model: separating the factor into stages, pushing it
 to equilibrium, or admitting a delay that the sketch left out.
 """
-function instantaneous_loops(cld::AbstractCausalLoopDiagram; max_loops::Integer=1_000)
-    return filter(!is_delayed, loops(cld; max_loops=max_loops))
+function instantaneous_loops(cld::AbstractCausalLoopDiagram; max_loops::Integer = 1_000)
+    return filter(!is_delayed, loops(cld; max_loops = max_loops))
 end
 
 """
@@ -256,15 +258,17 @@ counts [`NONNEGATIVE`](@ref) loops, `weak_balancing` counts [`NONPOSITIVE`](@ref
 [`NO_EFFECT`](@ref) loops, so `loops == reinforcing + balancing + weak_reinforcing +
 weak_balancing + undetermined + inactive` and `loops == delayed + instantaneous`.
 """
-function loop_summary(cld::AbstractCausalLoopDiagram; max_loops::Integer=1_000)
-    ls = loops(cld; max_loops=max_loops)
-    return (loops=length(ls),
-            reinforcing=count(reinforcing, ls),
-            balancing=count(balancing, ls),
-            weak_reinforcing=count(l -> polarity(l) == NONNEGATIVE, ls),
-            weak_balancing=count(l -> polarity(l) == NONPOSITIVE, ls),
-            undetermined=count(l -> polarity(l) == INDETERMINATE, ls),
-            inactive=count(l -> polarity(l) == NO_EFFECT, ls),
-            delayed=count(is_delayed, ls),
-            instantaneous=count(!is_delayed, ls))
+function loop_summary(cld::AbstractCausalLoopDiagram; max_loops::Integer = 1_000)
+    ls = loops(cld; max_loops = max_loops)
+    return (
+        loops = length(ls),
+        reinforcing = count(reinforcing, ls),
+        balancing = count(balancing, ls),
+        weak_reinforcing = count(l -> polarity(l) == NONNEGATIVE, ls),
+        weak_balancing = count(l -> polarity(l) == NONPOSITIVE, ls),
+        undetermined = count(l -> polarity(l) == INDETERMINATE, ls),
+        inactive = count(l -> polarity(l) == NO_EFFECT, ls),
+        delayed = count(is_delayed, ls),
+        instantaneous = count(!is_delayed, ls),
+    )
 end
