@@ -522,26 +522,24 @@ to say, and saying so is the useful part.
 ## References
 
 ```@raw html
-<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="refs" class="references csl-bib-body hanging-indent" style="margin-top: 0.75em;">
 ```
 
 ```@raw html
-<div id="ref-Baez2024" class="csl-entry">
+<div id="ref-Baez2024" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Baez, John C. 2024. *Polarities*. Azimuth (blog), parts 1 to 6.
-<https://johncarlosbaez.wordpress.com/2024/11/02/polarities/>.
+Baez, John C. 2024. *Polarities*. Azimuth (blog), parts 1 to 6. <https://johncarlosbaez.wordpress.com/2024/11/02/polarities/>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-BaezChaudhuri2025" class="csl-entry">
+<div id="ref-BaezChaudhuri2025" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Baez, John C., and Adittya Chaudhuri. 2025. *Graphs With Polarities*.
-<https://doi.org/10.48550/arXiv.2506.23375>.
+Baez, John C., and Adittya Chaudhuri. 2025. *Graphs With Polarities*. <https://doi.org/10.48550/arXiv.2506.23375>.
 
 ```@raw html
 </div>
