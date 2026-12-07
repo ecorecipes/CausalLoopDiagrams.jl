@@ -33,7 +33,9 @@ function tutorial_pages()
 end
 
 pages = Any[
-    "Home" => "index.md", "API Reference" => "api.md",
+    "Home" => "index.md",
+    "Ranked Diagrams" => "ranked.md",
+    "API Reference" => "api.md",
     "References" => "references.md",
 ]
 tutorials = tutorial_pages()
@@ -66,7 +68,9 @@ makedocs(;
         prettyurls = get(ENV, "CI", "false") == "true",
         canonical = "https://ecorecipes.github.io/CausalLoopDiagrams.jl",
         repolink = "https://github.com/ecorecipes/CausalLoopDiagrams.jl",
-        edit_link = "main"
+        edit_link = "main",
+        size_threshold_warn = 250 * 1024,
+        size_threshold = 400 * 1024
     ),
     pages = pages,
     plugins = [bib]

@@ -48,6 +48,14 @@ directions, and it is as interested in what the translation loses as in what it 
   factors, `collapse_lags` its time-index special case, and `compare_diagrams` a
   link-by-link comparison -- which is how a sketch is held against the network that was
   built from it.
+- **Ordinal edge-strength rankings and order-polytope sampling.** `RankedCausalLoopDiagram`
+  and `ranked_link` attach signed ordinal strengths (such as `-3..+3`) with strict sign–rank
+  coherence while keeping confirmed zeros (`rank = 0`, `NO_EFFECT`) strictly distinct from
+  unranked or `INDETERMINATE` (`rank = nothing`) edges. `order_polytope_constraints`
+  extracts strict magnitude inequalities `0 < |w_e| < |w_f|` within `:target` or `:global`
+  scope without forcing tied ranks to be equal, `sample_rank_magnitudes` draws realisations
+  uniformly from the weak-order polytope in `[src, dst]` orientation matching
+  `polarity_matrix`, and `verify_rank_order` checks candidate weight matrices.
 - **Motifs.** `occurrences` finds every label-respecting embedding of a small diagram in a
   larger one, matching along the subset order on polarities, so a motif link labelled `?`
   matches any sign. `MOTIF_LIBRARY` names ten standard shapes and `motif_census` counts

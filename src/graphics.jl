@@ -38,6 +38,8 @@ function _cluster_attrs(label)
     )
 end
 
+_edge_label(cld::AbstractCausalLoopDiagram, l::Integer) = " " * polarity_symbol(_link_polarity(cld, l))
+
 # Shared validation and Graphviz specification builder used by both pure-Julia `to_dot` and
 # `CausalLoopDiagramsBayesianNetworksExt`'s `BayesianNetworks.to_graphviz`.
 function _prepare_dot_data(
@@ -94,7 +96,7 @@ function _prepare_dot_data(
         p = _link_polarity(cld, l)
         colour = _POLARITY_COLOUR[p]
         attrs = Dict{Symbol, String}(
-            :label => " " * polarity_symbol(p),
+            :label => _edge_label(cld, l),
             :color => colour, :fontcolor => colour
         )
         _link_delay(cld, l) && (attrs[:style] = "dashed")

@@ -163,6 +163,13 @@ motif_census
 MotifCount
 ```
 
+## Ordinal edge-strength rankings and order-polytope sampling
+
+Signed ordinal edge-strength rankings (`-3..+3`), [`RankedCausalLoopDiagram`](@ref),
+[`order_polytope_constraints`](@ref), [`sample_rank_magnitudes`](@ref), and
+[`verify_rank_order`](@ref) are documented on the dedicated
+[Ranked Diagrams](ranked.md) page.
+
 ## Drawing
 
 ```@docs

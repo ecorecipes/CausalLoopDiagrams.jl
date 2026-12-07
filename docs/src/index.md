@@ -104,6 +104,27 @@ They part company exactly where the network is confounded. A causal loop diagram
 drawn from observed co-movement carries the second while claiming the first, so the
 disagreement list is a soundness check on a diagram someone else drew.
 
+## Ordinal edge-strength rankings and order-polytope sampling
+
+When expert elicitation supplies ordinal edge strengths (for example `-3..+3`, from strong
+negative through confirmed zero to strong positive) alongside unranked or
+[`INDETERMINATE`](@ref) links, [`ranked_causal_loop_diagram`](@ref) builds a
+[`RankedCausalLoopDiagram`](@ref) that subtypes [`AbstractCausalLoopDiagram`](@ref) and
+enforces strict sign–rank coherence (`rank > 0` requires [`POSITIVE`](@ref), `rank < 0`
+requires [`NEGATIVE`](@ref), `rank == 0` requires [`NO_EFFECT`](@ref), while `rank = nothing`
+defaults to [`INDETERMINATE`](@ref) so unknown links never silently collapse to confirmed
+zeros).
+
+Ordinal ranks constrain a family of admissible models rather than defining a cardinal scale:
+[`order_polytope_constraints`](@ref) extracts every strict inequality `0 < |w_e| < |w_f|`
+implied by `0 < |r_e| < |r_f|` within either `:target` (the default, comparing incoming links
+to the same target factor) or `:global` scope, leaving equal absolute ranks free to vary
+relative to one another. [`sample_rank_magnitudes`](@ref) samples weight matrices in the
+`[src, dst]` orientation of [`polarity_matrix`](@ref) uniformly over that weak-order
+polytope via order-statistic tier sampling (drawing unranked [`INDETERMINATE`](@ref) links
+across symmetric sign-uncertain bounds), and [`verify_rank_order`](@ref) checks any
+candidate weight matrix against both sign compatibility and the strict partial order.
+
 ## Qualitative press-perturbation decisions
 
 A diagram read as a signed Jacobian predicts equilibrium shifts under sustained press
@@ -123,6 +144,6 @@ or uncertain causal links.
 ## Contents
 
 ```@contents
-Pages = ["api.md", "references.md"]
+Pages = ["ranked.md", "api.md", "references.md"]
 Depth = 2
 ```

@@ -48,6 +48,12 @@ This package provides the pure-Julia core and the two-way bridge:
     morphisms, finding motifs: a motif is itself a small labelled graph, an occurrence of
     it is a label-respecting embedding, and the census counts the shapes across a
     collection of diagrams. [`MOTIF_LIBRARY`](@ref) names the standard ones.
+  - [`ranked_causal_loop_diagram`](@ref), [`RankedCausalLoopDiagram`](@ref),
+    [`ranked_link`](@ref), [`order_polytope_constraints`](@ref),
+    [`sample_rank_magnitudes`](@ref), and [`verify_rank_order`](@ref) extend diagrams with
+    signed ordinal edge-strength rankings (such as `-3..+3`) and uniform order-polytope
+    magnitude sampling, separating sign from ordinal magnitude without imposing arbitrary
+    cardinal scales or equality among tied ranks.
   - [`to_dot`](@ref) exports pure-Julia Graphviz DOT source; when `BayesianNetworks` is
     loaded, `BayesianNetworks.to_graphviz` builds a `BayesianNetworks.Graphviz.Graph` for
     SVG/PNG rendering.
@@ -119,6 +125,10 @@ export AbstractEcologicalAction, NoIntervention, no_intervention, with_parameter
 export PressAction, LinkIntervention, ResolveEdgeUncertainty, CompositeCLDAction,
     CLDDecisionProblem, CLDSimulation, indeterminate_edges, cld_utility,
     cld_decision_problem, edge_sign_study, edge_sign_experiment
+# Ordinal edge-strength rankings and order-polytope sampling
+export RankedLinkSpec, ranked_link, RankedCausalLoopDiagram, ranked_causal_loop_diagram,
+    link_rank, rank_matrix, OrderPolytopeConstraint, order_polytope_constraints,
+    sample_rank_magnitudes, verify_rank_order
 # Exceptions (ADR 0013): the root and the four concrete types under it
 export CausalLoopDiagramsError, UnknownFactorError, NotALoopError, TooManyLoopsError,
     TooManyOccurrencesError
@@ -133,5 +143,6 @@ include("open.jl")
 include("graphics.jl")
 include("resilience.jl")
 include("decision.jl")
+include("ranked.jl")
 
 end # module
