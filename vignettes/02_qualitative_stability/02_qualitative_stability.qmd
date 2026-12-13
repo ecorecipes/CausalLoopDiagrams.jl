@@ -31,6 +31,11 @@ consistent with them:
 The metrics live in ResilienceCore.jl, which this package re-exports for diagrams:
 `SignPattern(cld)`, `quasi_sign_stability(cld)` and `press_sign_determinacy(cld)`.
 
+To run this vignette from a clone of `CausalLoopDiagrams.jl`, activate the `vignettes/`
+environment (`julia --project=vignettes -e 'using Pkg; Pkg.instantiate()'`), or install
+`CausalLoopDiagrams` from `EcorecipesRegistry`
+(`Pkg.Registry.add(url="https://github.com/ecorecipes/EcorecipesRegistry.git"); Pkg.add("CausalLoopDiagrams")`).
+
 ```{julia}
 using CausalLoopDiagrams
 using Random: Xoshiro

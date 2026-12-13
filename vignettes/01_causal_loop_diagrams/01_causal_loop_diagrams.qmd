@@ -25,6 +25,11 @@ A Bayesian network carries much more than a sign per arrow, and one thing less: 
 acyclic, so it cannot hold a loop at all. This vignette walks the translation in both
 directions and is as interested in what it loses as in what it keeps.
 
+To run this vignette from a clone of `CausalLoopDiagrams.jl`, activate the `vignettes/`
+environment (`julia --project=vignettes -e 'using Pkg; Pkg.instantiate()'`), or install
+`CausalLoopDiagrams` and `BayesianNetworks` from `EcorecipesRegistry`
+(`Pkg.Registry.add(url="https://github.com/ecorecipes/EcorecipesRegistry.git"); Pkg.add(["CausalLoopDiagrams", "BayesianNetworks"])`).
+
 ```{julia}
 using CausalLoopDiagrams
 using BayesianNetworks

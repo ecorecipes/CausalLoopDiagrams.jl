@@ -64,15 +64,15 @@ directions, and it is as interested in what the translation loses as in what it 
 
 ## Installation
 
-The ecosystem packages are not registered. This package depends on two of them, so install
-all three by URL:
+`CausalLoopDiagrams.jl` requires Julia 1.13 or later. Install via [EcorecipesRegistry](https://github.com/ecorecipes/EcorecipesRegistry), which resolves all internal `ecorecipes` dependencies (`FiniteKernels`, `ResilienceCore`, `EcologicalInterfaces`) automatically:
 
 ```julia
 using Pkg
-Pkg.add(url="https://github.com/ecorecipes/FiniteKernels.jl")
-Pkg.add(url="https://github.com/ecorecipes/BayesianNetworks.jl")
-Pkg.add(url="https://github.com/ecorecipes/CausalLoopDiagrams.jl")
+Pkg.Registry.add(url="https://github.com/ecorecipes/EcorecipesRegistry.git")
+Pkg.add("CausalLoopDiagrams")
 ```
+
+To use the optional extensions for Bayesian networks, Catlab ACSets, or decision analysis, install `BayesianNetworks`, `Catlab`, or `DecisionAnalysis` in the same environment and load them with `using`.
 
 ## Quick Start
 
@@ -119,8 +119,10 @@ the package reports them rather than papering over them.
 
 ## Place in the ecosystem
 
-`CausalLoopDiagrams` → `BayesianNetworks` → `FiniteKernels`. It sits off the main chain,
-beside `MarkovCategories`, and needs no Catlab.
+`CausalLoopDiagrams` depends on `FiniteKernels`, `ResilienceCore`, and `EcologicalInterfaces`,
+with optional weak-dependency extensions for `BayesianNetworks`, `Catlab`, and
+`DecisionAnalysis`. Its core is pure Julia and requires no Catlab unless the Catlab
+extension is loaded.
 
 ## References
 
