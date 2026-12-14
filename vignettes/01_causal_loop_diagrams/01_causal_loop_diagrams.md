@@ -35,6 +35,13 @@ thing less: it must be acyclic, so it cannot hold a loop at all. This
 vignette walks the translation in both directions and is as interested
 in what it loses as in what it keeps.
 
+To run this vignette from a clone of `CausalLoopDiagrams.jl`, activate
+the `vignettes/` environment
+(`julia --project=vignettes -e 'using Pkg; Pkg.instantiate()'`), or
+install `CausalLoopDiagrams` and `BayesianNetworks` from
+`EcorecipesRegistry`
+(`Pkg.Registry.add(url="https://github.com/ecorecipes/EcorecipesRegistry.git"); Pkg.add(["CausalLoopDiagrams", "BayesianNetworks"])`).
+
 ``` julia
 using CausalLoopDiagrams
 using BayesianNetworks
@@ -130,30 +137,16 @@ draw(sketch, "sketch.png")
 sketch
 ```
 
-<div class="c-set">
-<span class="c-set-summary">CausalLoopDiagrams.CausalLoopDiagram {Factor:4, Link:5, Label:0, Sign:0, Flag:0}</span>
-
-| Factor | factor_name |
-|-------:|------------:|
-|      1 |    Inoculum |
-|      2 |   Infection |
-|      3 |      Damage |
-|      4 |      Tissue |
-
-| Link | link_source | link_target | link_polarity | link_delay |
-|-----:|------------:|------------:|--------------:|-----------:|
-|    1 |           1 |           2 |            \+ |      false |
-|    2 |           2 |           3 |            \+ |      false |
-|    3 |           3 |           4 |            \- |      false |
-|    4 |           4 |           2 |            \+ |       true |
-|    5 |           2 |           1 |            \+ |       true |
-
-</div>
+    CausalLoopDiagram with 4 factors and 5 links
+      Inoculum -(+)-> Infection
+      Infection -(+)-> Damage
+      Damage -(-)-> Tissue
+      Tissue -(+)-> Infection  (delayed)
+      Infection -(+)-> Inoculum  (delayed)
 
 <div id="fig-sketch">
 
-<img src="01_causal_loop_diagrams_figures/sketch.png"
-style="width:70.0%" />
+![](01_causal_loop_diagrams_figures/sketch.png)
 
 Figure 1: A seasonal disease as a causal loop diagram. Green is
 positive, red negative; a dashed link crosses a delay.
@@ -168,7 +161,7 @@ loop_summary(sketch)
     Inoculum -> Infection -> Inoculum (+, reinforcing, delayed)
     Infection -> Damage -> Tissue -> Infection (-, balancing, delayed)
 
-    (loops = 2, reinforcing = 1, balancing = 1, undetermined = 0, inactive = 0, delayed = 2, instantaneous = 0)
+    (loops = 2, reinforcing = 1, balancing = 1, weak_reinforcing = 0, weak_balancing = 0, undetermined = 0, inactive = 0, delayed = 2, instantaneous = 0)
 
 Two loops that pull against each other. The inoculum loop is
 reinforcing: a heavy season leaves a heavy inoculum. The damage loop is
@@ -289,8 +282,7 @@ compare_diagrams(structural, observational)
 
 <div id="fig-habitat">
 
-<img src="01_causal_loop_diagrams_figures/habitat.png"
-style="width:85.0%" />
+![](01_causal_loop_diagrams_figures/habitat.png)
 
 Figure 2: The reference habitat network read as a causal loop diagram.
 It is acyclic, as every Bayesian network must be, so it has no feedback
@@ -346,8 +338,7 @@ draw(template, "template.png")
 
 <div id="fig-template">
 
-<img src="01_causal_loop_diagrams_figures/template.png"
-style="width:85.0%" />
+![](01_causal_loop_diagrams_figures/template.png)
 
 Figure 3: The transition template as a causal loop diagram, with the
 lagged variables still separate factors. Acyclic, so no loops.
@@ -364,12 +355,11 @@ loop_summary(collapsed)
     Vegetation -> Vegetation (+, reinforcing, delayed)
     Vegetation -> Herbivores -> Vegetation (-, balancing, delayed)
 
-    (loops = 2, reinforcing = 1, balancing = 1, undetermined = 0, inactive = 0, delayed = 2, instantaneous = 0)
+    (loops = 2, reinforcing = 1, balancing = 1, weak_reinforcing = 0, weak_balancing = 0, undetermined = 0, inactive = 0, delayed = 2, instantaneous = 0)
 
 <div id="fig-collapsed">
 
-<img src="01_causal_loop_diagrams_figures/collapsed.png"
-style="width:55.0%" />
+![](01_causal_loop_diagrams_figures/collapsed.png)
 
 Figure 4: The same template with the time index collapsed. The loops are
 back, and the links that crossed a slice boundary are the dashed ones.
@@ -445,19 +435,8 @@ canopy = coarsen(pathways, Dict(:Shade => :Canopy, :Shelter => :Canopy))
 canopy
 ```
 
-<div class="c-set">
-<span class="c-set-summary">CausalLoopDiagrams.CausalLoopDiagram {Factor:2, Link:1, Label:0, Sign:0, Flag:0}</span>
-
-| Factor | factor_name |
-|-------:|------------:|
-|      1 |      Canopy |
-|      2 |      Growth |
-
-| Link | link_source | link_target | link_polarity | link_delay |
-|-----:|------------:|------------:|--------------:|-----------:|
-|    1 |           1 |           2 |             ? |      false |
-
-</div>
+    CausalLoopDiagram with 2 factors and 1 links
+      Canopy -(?)-> Growth
 
 Two pathways of opposite sign become one link labelled `?`. That is the
 right answer and a lossy one: the coarse diagram cannot say whether a
